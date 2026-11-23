@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatPriceWithWords, formatIndianCurrencyNumber } from '../utils/numberToWords';
+import { formatPriceWithWords } from '../utils/numberToWords';
 
 export default function PropertyCard({ prop, onEnquire }) {
   const isHot = prop.hotCommercial || prop.hotResidential;
@@ -97,37 +97,46 @@ export default function PropertyCard({ prop, onEnquire }) {
           </div>
         )}
 
-        <div className="prop-card-top">
-          <div className="prop-badges-left">
-            <span className="prop-id-code">{prop.id}</span>
-            <span className="prop-category-tag">{getSubCategoryTag()}</span>
+        {/* Top Header: HOT DEAL tag (Left) & ID Code (Right) (Screenshot 1) */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+            {isHot && <span className="hot-deal-badge">HOT DEAL</span>}
             <span className={`mandate-badge ${mandateClass}`}>
-              {prop.mandate === 'Indirect' ? '◆ Indirect Listing' : '✓ Direct Listing'}
+              {prop.mandate === 'Indirect' ? 'Indirect' : 'Direct'}
             </span>
-            {prop.hotCommercial && <span className="hot-deal-badge">🔥 Hot Commercial</span>}
-            {prop.hotResidential && <span className="hot-deal-badge">🔥 Hot Residential</span>}
-            {prop.isCorner && <span className="prop-category-tag" style={{ color: 'var(--accent-gold)' }}>Corner</span>}
+            <span className="prop-category-tag">{getSubCategoryTag()}</span>
           </div>
-          <span className="prop-area-pill">📍 {prop.area}</span>
+          <span style={{ color: '#2563EB', fontWeight: 700, fontSize: '0.78rem', fontFamily: 'var(--font-mono)' }}>
+            {prop.id}
+          </span>
         </div>
 
-        <div className="prop-card-headline-row">
-          <h2 className="prop-title">{prop.title}</h2>
-          <div className="prop-valuation-box">
-            <span className="prop-valuation-label">Asking Valuation</span>
-            <span className="prop-valuation-amount">{priceInfo.short}</span>
-            {priceInfo.words && (
-              <span style={{ display: 'block', fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '2px', lineHeight: 1.2 }}>
-                {priceInfo.words}
-              </span>
-            )}
-          </div>
+        {/* Headline Row (Screenshot 1: Title & Locality) */}
+        <div style={{ marginBottom: '0.65rem' }}>
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#0F172A', margin: '0 0 0.25rem 0', lineHeight: 1.25 }}>
+            {prop.title}
+          </h2>
+          <span style={{ fontSize: '0.84rem', color: '#64748B', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+            📍 {prop.area}
+          </span>
+        </div>
+
+        {/* Valuation (Screenshot 1: Bold Royal Blue Price) */}
+        <div style={{ marginBottom: '0.85rem' }}>
+          <span className="prop-valuation-amount" style={{ color: '#2563EB', fontSize: '1.45rem', fontWeight: 800, display: 'block' }}>
+            {priceInfo.short}
+          </span>
+          {priceInfo.words && (
+            <span style={{ display: 'block', fontSize: '0.72rem', color: '#64748B', marginTop: '2px' }}>
+              {priceInfo.words}
+            </span>
+          )}
         </div>
 
         {renderSpecs()}
 
         {prop.rentalIncomeWords && prop.formType === 'commercial_building' && (
-          <div style={{ fontSize: '0.78rem', color: 'var(--accent-gold)', marginBottom: '0.85rem', fontWeight: 600 }}>
+          <div style={{ fontSize: '0.78rem', color: '#2563EB', marginBottom: '0.85rem', fontWeight: 600 }}>
             Yield In Words: {prop.rentalIncomeWords}
           </div>
         )}
@@ -140,7 +149,7 @@ export default function PropertyCard({ prop, onEnquire }) {
               href={prop.googleLocation}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-header"
+              className="btn-nav-wireframe"
               style={{ fontSize: '0.76rem', padding: '0.35rem 0.75rem', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
             >
               📍 Open Google Maps Location Pin ↗

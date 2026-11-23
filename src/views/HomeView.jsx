@@ -151,28 +151,24 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
         </div>
       </div>
 
-      {/* 3. Instant Search Bar */}
+      {/* 3. Instant Search Bar (Screenshot 3 Look & Feel) */}
       <div className="home-search-bar-wrap">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--accent-gold)" strokeWidth="2.2">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2.2">
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
         </svg>
         <input
           type="search"
           className="home-search-input"
-          placeholder={`Quick search across all ${properties.length} listings by Area, ID (e.g. CT-COM-202), or keywords...`}
+          placeholder="Search area, property or location"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />
-        {searchQuery && (
-          <button
-            type="button"
-            className="btn-nav-wireframe"
-            onClick={() => setSearchQuery('')}
-          >
-            Clear Search
-          </button>
-        )}
+        <div className="search-filter-icon" aria-hidden="true" title="Filter Properties">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
+          </svg>
+        </div>
       </div>
 
       {/* Instant Search Results Container */}
@@ -200,19 +196,18 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
         </div>
       )}
 
-      {/* 4. 12 Segment Launchpad Grid (Page 10 Wireframe) */}
-      <div className="section-header-bar" style={{ marginTop: '2.5rem' }}>
-        <div>
-          <span className="section-eyebrow">12 SPECIALIZED PROPERTY LAUNCHPADS (WIREFRAME PAGE 10)</span>
-          <h2 className="section-main-heading">Explore by Specific Real Estate Segment</h2>
-        </div>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem', color: 'var(--text-muted)' }}>
-          CLICK ANY LAUNCHPAD TO FILTER &amp; SORT
+      {/* 4. Bangalore Zones & 12 Segments (Screenshot 3 Look & Feel) */}
+      <div className="section-header-bar" style={{ marginTop: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <h2 style={{ fontSize: '1.15rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#0F172A', margin: 0 }}>
+          BANGALORE ZONES &amp; SEGMENTS
+        </h2>
+        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748B' }}>
+          {segments.length} Segments
         </span>
       </div>
 
-      <section className="segment-launch-grid" aria-label="12 Property Segments">
-        {segments.map((seg, idx) => {
+      <section className="segment-launch-grid" aria-label="Bangalore Real Estate Segments">
+        {segments.map((seg) => {
           const count = getCountFor(seg.key);
           return (
             <button
@@ -222,21 +217,16 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
               onClick={() => navigateTo(seg.key)}
             >
               <div className="segment-card-left">
-                <div className="segment-icon-box" aria-hidden="true" style={{ fontSize: '1.4rem' }}>
-                  {seg.icon}
-                </div>
-                <div className="segment-text-col">
-                  <span className="segment-index">
-                    {seg.isHot ? '🔥 ' : ''}SEGMENT {idx + 1 < 10 ? `0${idx + 1}` : idx + 1}
-                  </span>
-                  <span className="segment-name">{seg.title}</span>
-                  <span className="segment-desc">{seg.subtitle}</span>
-                </div>
+                <span className="segment-name">{seg.title}</span>
+                <span className="segment-desc">{count} Props</span>
               </div>
 
               <div className="segment-card-right">
-                <span className="segment-badge-count">{count}</span>
-                <span className="segment-enter-label">Open &rarr;</span>
+                <div className="segment-chevron-bubble" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="9 18 15 12 9 6" />
+                  </svg>
+                </div>
               </div>
             </button>
           );
