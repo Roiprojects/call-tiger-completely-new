@@ -18,24 +18,32 @@ export default function AdminPortal({ onOpenEditLetter }) {
     properties,
     areas,
     enquiries,
+    pendingSubmissions = [],
     addProperty,
     updateProperty,
     deleteProperty,
+    approveSubmission,
+    rejectSubmission,
     addArea,
     removeArea,
     resetToDefaults,
     goHome
   } = useApp();
 
+  const [activeAdminTab, setActiveAdminTab] = useState('inventory'); // 'inventory' | 'pending'
   const [activeFormType, setActiveFormType] = useState('bungalow_building');
   const [editingId, setEditingId] = useState(null);
   const [newAreaInput, setNewAreaInput] = useState('');
+  const [areaToDelete, setAreaToDelete] = useState(null);
   const [searchTableQuery, setSearchTableQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('ALL');
 
   // Form Fields State
   const [title, setTitle] = useState('');
   const [area, setArea] = useState(areas[0] || 'Sadashivanagar');
+  const [subArea, setSubArea] = useState('');
+  const [projectName, setProjectName] = useState('');
+  const [floor, setFloor] = useState('');
   const [priceCr, setPriceCr] = useState('');
   const [hotCommercial, setHotCommercial] = useState(false);
   const [hotResidential, setHotResidential] = useState(false);
@@ -156,6 +164,9 @@ export default function AdminPortal({ onOpenEditLetter }) {
     setGoogleLocation('');
     setImageUrl('');
     setDetails('');
+    setSubArea('');
+    setProjectName('');
+    setFloor('');
     setPlotArea('');
     setBuiltUpArea('');
     setDimensions('');
@@ -186,6 +197,9 @@ export default function AdminPortal({ onOpenEditLetter }) {
     setActiveFormType(p.formType);
     setTitle(p.title || '');
     setArea(p.area || areas[0]);
+    setSubArea(p.subArea || '');
+    setProjectName(p.projectName || '');
+    setFloor(p.floor || '');
     setPriceCr(String(p.priceCr || ''));
     setHotCommercial(Boolean(p.hotCommercial));
     setHotResidential(Boolean(p.hotResidential));
@@ -246,6 +260,8 @@ export default function AdminPortal({ onOpenEditLetter }) {
       subCategory: subCategory || (activeFormType === 'flat' ? 'luxury_flat' : activeFormType),
       title: title.trim(),
       area,
+      subArea: subArea.trim() || 'nil',
+      projectName: projectName.trim() || 'nil',
       priceCr: parseFloat(priceCr) || 0,
       hotCommercial,
       hotResidential,
@@ -308,12 +324,24 @@ export default function AdminPortal({ onOpenEditLetter }) {
     clearForm();
   };
 
-  // KPIs
+  // Executive Dashboard 15 Counters (project details-2.docx lines 690-705)
+  const totalMandates = properties.length;
   const commCount = properties.filter(p => p.primaryGroup === 'Commercial').length;
   const resCount = properties.filter(p => p.primaryGroup === 'Residential').length;
   const hotCount = properties.filter(p => p.hotCommercial || p.hotResidential).length;
-  const directCount = properties.filter(p => p.mandate === 'Direct').length;
-  const indirectCount = properties.length - directCount;
+  const directCount = properties.filter(p => (p.mandate || 'Direct').toLowerCase() !== 'indirect').length;
+  const indirectCount = properties.filter(p => (p.mandate || 'Direct').toLowerCase() === 'indirect').length;
+  const gatedCommunityCount = properties.filter(p => p.subCategory === 'gated_community_site' || p.subCategory === 'gated_community_building' || p.isGatedCommunity).length;
+  const officeSpaceCount = properties.filter(p => p.formType === 'office_space' || p.subCategory === 'office_space').length;
+  const landCount = properties.filter(p => p.formType === 'land' || p.subCategory === 'land_parcel').length;
+  const beautifulBungalowCount = properties.filter(p => p.subCategory === 'beautiful_bungalow' || p.formType === 'bungalow_building').length;
+  const siteAb4000Count = properties.filter(p => p.formType === 'site' && Number(p.plotSize) >= 4000).length;
+  const siteBelow4000Count = properties.filter(p => p.formType === 'site' && Number(p.plotSize) > 0 && Number(p.plotSize) < 4000).length;
+  const hotCommCount = properties.filter(p => Boolean(p.hotCommercial)).length;
+  const hotResCount = properties.filter(p => Boolean(p.hotResidential)).length;
+  const com51To1000Count = properties.filter(p => p.primaryGroup === 'Commercial' && p.priceCr > 50 && p.priceCr <= 1000).length;
+  const com16To50Count = properties.filter(p => p.primaryGroup === 'Commercial' && p.priceCr >= 16 && p.priceCr <= 50).length;
+  const com5To15Count = properties.filter(p => p.primaryGroup === 'Commercial' && p.priceCr >= 5 && p.priceCr < 16).length;
 
   // Filter Table
   const filteredTable = properties.filter(p => {
@@ -346,32 +374,134 @@ export default function AdminPortal({ onOpenEditLetter }) {
         </div>
       </div>
 
-      {/* 1. KPIs */}
-      <section className="admin-stats-grid">
+      {/* Admin Navigation Mode Toggle */}
+      <div style={{ display: 'flex', gap: '0.75rem', margin: '1.25rem 0', borderBottom: '2px solid var(--border-medium)', paddingBottom: '0.85rem' }}>
+        <button
+          type="button"
+          onClick={() => setActiveAdminTab('inventory')}
+          style={{
+            background: activeAdminTab === 'inventory' ? '#2563EB' : 'var(--bg-elevated)',
+            color: activeAdminTab === 'inventory' ? '#FFF' : 'var(--text-primary)',
+            border: 'none',
+            borderRadius: '9999px',
+            padding: '0.55rem 1.35rem',
+            fontWeight: 700,
+            fontSize: '0.88rem',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          📂 Master Inventory &amp; Form Engine ({properties.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveAdminTab('pending')}
+          style={{
+            background: activeAdminTab === 'pending' ? '#D97706' : 'var(--bg-elevated)',
+            color: activeAdminTab === 'pending' ? '#FFF' : 'var(--text-primary)',
+            border: 'none',
+            borderRadius: '9999px',
+            padding: '0.55rem 1.35rem',
+            fontWeight: 700,
+            fontSize: '0.88rem',
+            cursor: 'pointer',
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.45rem',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <span>⏳ Pending Broker &amp; Owner Approvals</span>
+          <span style={{ background: '#FFF', color: '#D97706', fontSize: '0.72rem', padding: '2px 8px', borderRadius: '9999px', fontWeight: 800 }}>
+            {pendingSubmissions.length}
+          </span>
+        </button>
+      </div>
+
+      {/* 1. All 15 Executive Summary Dashboard Counters (From project details-2.docx lines 690-705) */}
+      <section className="admin-stats-grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1.75rem' }}>
         <div className="admin-stat-card">
           <span className="stat-label">Total Active Mandates</span>
-          <div className="stat-value">{properties.length}</div>
-          <span className="stat-breakdown">Live across all 12 discovery segments</span>
+          <div className="stat-value">{totalMandates}</div>
+          <span className="stat-breakdown">Total live in system</span>
         </div>
         <div className="admin-stat-card">
-          <span className="stat-label">Commercial vs. Residential</span>
+          <span className="stat-label">Commercial / Residential</span>
           <div className="stat-value">{commCount} / {resCount}</div>
-          <span className="stat-breakdown">{commCount} Commercial • {resCount} Residential</span>
+          <span className="stat-breakdown">{commCount} Com • {resCount} Resi</span>
         </div>
         <div className="admin-stat-card">
-          <span className="stat-label">🔥 Priority Hot Deals</span>
-          <div className="stat-value" style={{ color: 'var(--accent-hot)' }}>{hotCount}</div>
-          <span className="stat-breakdown">Featured in Hot Commercial &amp; Hot Residential</span>
+          <span className="stat-label">🔥 Hot Deals</span>
+          <div className="stat-value" style={{ color: '#EA580C' }}>{hotCount}</div>
+          <span className="stat-breakdown">Hot Com &amp; Hot Resi</span>
         </div>
         <div className="admin-stat-card">
-          <span className="stat-label">Direct vs. Indirect Listings</span>
-          <div className="stat-value" style={{ color: 'var(--accent-direct)' }}>{directCount} : {indirectCount}</div>
-          <span className="stat-breakdown">Total Enquiries &amp; WhatsApp Leads: {enquiries.length}</span>
+          <span className="stat-label">Direct / Indirect</span>
+          <div className="stat-value" style={{ color: '#2563EB' }}>{directCount} : {indirectCount}</div>
+          <span className="stat-breakdown">{directCount} Direct • {indirectCount} Indirect</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Gated Community</span>
+          <div className="stat-value">{gatedCommunityCount}</div>
+          <span className="stat-breakdown">Plots, Villas &amp; Flats</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Office Space</span>
+          <div className="stat-value">{officeSpaceCount}</div>
+          <span className="stat-breakdown">Plug &amp; Play Floors</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Land Parcels</span>
+          <div className="stat-value">{landCount}</div>
+          <span className="stat-breakdown">Agri, Converted, Ind</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Beautiful Bungalow</span>
+          <div className="stat-value">{beautifulBungalowCount}</div>
+          <span className="stat-breakdown">Luxury Mansions</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Site &ge; 4000 sq.ft</span>
+          <div className="stat-value">{siteAb4000Count}</div>
+          <span className="stat-breakdown">Estate Format Plots</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Site &lt; 4000 sq.ft</span>
+          <div className="stat-value">{siteBelow4000Count}</div>
+          <span className="stat-breakdown">BDA &amp; Gated Plots</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Hot Commercial</span>
+          <div className="stat-value" style={{ color: '#DC2626' }}>{hotCommCount}</div>
+          <span className="stat-breakdown">Yielding Buildings</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Hot Residential</span>
+          <div className="stat-value" style={{ color: '#EA580C' }}>{hotResCount}</div>
+          <span className="stat-breakdown">Prime Bungalows</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Com 51 – 1000 Cr</span>
+          <div className="stat-value">{com51To1000Count}</div>
+          <span className="stat-breakdown">SEZs &amp; Towers</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Com 16 – 50 Cr</span>
+          <div className="stat-value">{com16To50Count}</div>
+          <span className="stat-breakdown">Mid-Cap Commercial</span>
+        </div>
+        <div className="admin-stat-card">
+          <span className="stat-label">Com 5 – 15 Cr</span>
+          <div className="stat-value">{com5To15Count}</div>
+          <span className="stat-breakdown">Retail &amp; Boutique</span>
         </div>
       </section>
 
-      {/* Main Grid: Area Ingestion + Property Ingestion */}
-      <div className="admin-main-grid" id="admin-form-anchor">
+      {/* Mode 1: Master Inventory & Form Engine */}
+      {activeAdminTab === 'inventory' && (
+        <>
+          {/* Main Grid: Area Ingestion + Property Ingestion */}
+          <div className="admin-main-grid" id="admin-form-anchor">
         {/* 2. Area Ingestion Engine (Pages 1 & 2 Wireframes) */}
         <aside className="admin-panel-card">
           <h2 className="admin-panel-title">Bulk Area Database</h2>
@@ -404,8 +534,8 @@ export default function AdminPortal({ onOpenEditLetter }) {
                   <button
                     type="button"
                     className="btn-remove-area"
-                    onClick={() => removeArea(a)}
-                    title="Remove Area"
+                    onClick={() => setAreaToDelete(a)}
+                    title={`Delete area ${a}`}
                   >
                     ✕
                   </button>
@@ -496,6 +626,29 @@ export default function AdminPortal({ onOpenEditLetter }) {
                 />
               </div>
 
+              {/* Universal Sub Area & Project Name across ALL tabs (Document lines 958-963) */}
+              <div className="form-field">
+                <label>Sub Area (e.g. Defence Colony, Epsilon, or nil) *</label>
+                <input
+                  type="text"
+                  className="admin-input"
+                  placeholder="e.g. Defence Colony / nil"
+                  value={subArea}
+                  onChange={(e) => setSubArea(e.target.value)}
+                />
+              </div>
+
+              <div className="form-field">
+                <label>Project Name (e.g. Embassy Tech Park, Stand alone, or nil) *</label>
+                <input
+                  type="text"
+                  className="admin-input"
+                  placeholder="e.g. Embassy Tech Park / Stand alone / nil"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                />
+              </div>
+
               {/* PAGE 3: Bungalow / Residential Bldg */}
               {activeFormType === 'bungalow_building' && (
                 <>
@@ -513,17 +666,23 @@ export default function AdminPortal({ onOpenEditLetter }) {
                   </div>
 
                   <div className="form-field">
-                    <label>BHK Configuration (Filterable)</label>
-                    <select
-                      className="admin-select"
+                    <label>BHK Configuration (Type or Select: e.g. 1, 2, 3, 4, 5, 6 BHK)</label>
+                    <input
+                      type="text"
+                      list="bhk-common-options"
+                      className="admin-input"
+                      placeholder="e.g. 4 BHK or type custom"
                       value={bhk}
                       onChange={(e) => setBhk(e.target.value)}
-                    >
-                      <option value="3 BHK">3 BHK</option>
-                      <option value="4 BHK">4 BHK</option>
-                      <option value="5 BHK">5 BHK</option>
-                      <option value="6+ BHK">6+ BHK / Mansion</option>
-                    </select>
+                    />
+                    <datalist id="bhk-common-options">
+                      <option value="1 BHK" />
+                      <option value="2 BHK" />
+                      <option value="3 BHK" />
+                      <option value="4 BHK" />
+                      <option value="5 BHK" />
+                      <option value="6+ BHK" />
+                    </datalist>
                   </div>
 
                   <div className="form-field">
@@ -600,6 +759,29 @@ export default function AdminPortal({ onOpenEditLetter }) {
               {/* PAGE 4: Flat / Apartment */}
               {activeFormType === 'flat' && (
                 <>
+                  <div className="form-field">
+                    <label>BHK Configuration (Type or Select)</label>
+                    <input
+                      type="text"
+                      list="bhk-common-options"
+                      className="admin-input"
+                      placeholder="e.g. 3 BHK or 4 BHK"
+                      value={bhk}
+                      onChange={(e) => setBhk(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-field">
+                    <label>Floor (GF, 1, 2, 3, 4, 30th floor, etc.)</label>
+                    <input
+                      type="text"
+                      className="admin-input"
+                      placeholder="e.g. 2nd flr or 30th floor"
+                      value={floor}
+                      onChange={(e) => setFloor(e.target.value)}
+                    />
+                  </div>
+
                   <div className="form-field">
                     <label>Covered Area (sq.ft) * (Page 4)</label>
                     <input
@@ -1217,6 +1399,138 @@ export default function AdminPortal({ onOpenEditLetter }) {
           </div>
         )}
       </section>
+        </>
+      )}
+
+      {/* Mode 2: Pending Broker & Owner Submissions Queue (Admin Review) */}
+      {activeAdminTab === 'pending' && (
+        <section className="admin-panel-card" style={{ marginBottom: '2.5rem' }}>
+          <div style={{ marginBottom: '1.25rem' }}>
+            <h2 className="admin-panel-title">Pending Broker &amp; Owner Submissions ({pendingSubmissions.length})</h2>
+            <p className="admin-panel-subtitle">
+              Review property listings submitted by fellow brokers and owners. Submitter contact details are kept strictly private here and will NOT appear on the public website.
+            </p>
+          </div>
+
+          {pendingSubmissions.length > 0 ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Submission ID</th>
+                    <th>Submitter &amp; Role</th>
+                    <th>Private Phone (Backend Only)</th>
+                    <th>Property Title &amp; Category</th>
+                    <th>Area / Sub Area / Project</th>
+                    <th>Price / Rent</th>
+                    <th>Description</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pendingSubmissions.map(sub => (
+                    <tr key={sub.id}>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700 }}>{sub.id}</td>
+                      <td>
+                        <div style={{ fontWeight: 700 }}>{sub.submitterName}</div>
+                        <span className={`mandate-badge ${sub.submitterRole === 'broker' ? 'indirect' : 'direct'}`} style={{ marginTop: '3px', display: 'inline-block' }}>
+                          {sub.submitterRole === 'broker' ? 'BROKER (INDIRECT)' : 'OWNER (DIRECT)'}
+                        </span>
+                      </td>
+                      <td style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#2563EB' }}>
+                        <a href={`tel:${sub.submitterPhone}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                          📞 {sub.submitterPhone}
+                        </a>
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 700, maxWidth: '200px' }}>{sub.title}</div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>{sub.category}</div>
+                      </td>
+                      <td>
+                        <div>📍 {sub.area}</div>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                          Sub: {sub.subArea || 'nil'} • Proj: {sub.projectName || 'nil'}
+                        </div>
+                      </td>
+                      <td style={{ fontWeight: 700, color: '#2563EB' }}>
+                        {sub.priceCr > 0 ? `₹ ${sub.priceCr} Cr` : sub.askingRent || '—'}
+                      </td>
+                      <td style={{ maxWidth: '240px', fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        {sub.description}
+                      </td>
+                      <td style={{ whiteSpace: 'nowrap' }}>
+                        <button
+                          type="button"
+                          className="btn-admin-submit"
+                          style={{ background: '#16A34A', borderColor: '#16A34A', padding: '0.4rem 0.8rem', fontSize: '0.78rem', marginRight: '0.45rem' }}
+                          onClick={() => approveSubmission(sub.id)}
+                        >
+                          ✓ Approve &amp; Publish
+                        </button>
+                        <button
+                          type="button"
+                          className="table-action-btn delete"
+                          onClick={() => rejectSubmission(sub.id)}
+                        >
+                          ✕ Reject
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div style={{ textAlign: 'center', padding: '3.5rem 1rem', color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: '2.5rem', marginBottom: '0.65rem' }}>✓</div>
+              <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)' }}>No Pending Submissions</div>
+              <div style={{ fontSize: '0.86rem', marginTop: '0.35rem' }}>
+                All broker and owner property submissions have been reviewed and published!
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Safe Area Deletion Confirmation Modal (Document lines 725-729) */}
+      {areaToDelete && (
+        <div className="modal-backdrop open">
+          <div className="modal-dialog" style={{ maxWidth: '440px', textAlign: 'center' }}>
+            <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem', color: '#DC2626' }}>⚠️</div>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: 800, marginBottom: '0.5rem', color: '#1E293B' }}>
+              Confirm Area Deletion
+            </h3>
+            <p style={{ fontSize: '0.9rem', color: '#64748B', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+              Are you sure you want to delete this particular area:
+              <br />
+              <strong style={{ fontSize: '1rem', color: '#DC2626' }}>"{areaToDelete}"</strong>?
+              <br />
+              This will remove the area from the master database and filter buttons.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center' }}>
+              <button
+                type="button"
+                className="btn-nav-wireframe"
+                onClick={() => setAreaToDelete(null)}
+                style={{ padding: '0.55rem 1.25rem' }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn-admin-submit"
+                style={{ background: '#DC2626', borderColor: '#DC2626', padding: '0.55rem 1.25rem' }}
+                onClick={() => {
+                  removeArea(areaToDelete);
+                  setAreaToDelete(null);
+                }}
+              >
+                Yes, Delete Area
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

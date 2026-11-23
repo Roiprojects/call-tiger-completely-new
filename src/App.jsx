@@ -5,12 +5,14 @@ import MobileBottomBar from './components/MobileBottomBar';
 import HomeView from './views/HomeView';
 import PremiumAreaView from './views/PremiumAreaView';
 import AllAreaView from './views/AllAreaView';
+import CallTigerDirectView from './views/CallTigerDirectView';
 import ListingView from './views/ListingView';
 import AdminPortal from './views/AdminPortal';
 import EnquiryModal from './components/EnquiryModal';
 import CollaborateModal from './components/CollaborateModal';
 import LetterModal from './components/LetterModal';
 import ExportModal from './components/ExportModal';
+import SelfListingModal from './components/SelfListingModal';
 
 export default function App() {
   const { currentView, toastMessage, goHome, navigateTo } = useApp();
@@ -20,6 +22,7 @@ export default function App() {
   const [isCollaborateOpen, setIsCollaborateOpen] = useState(false);
   const [isLetterOpen, setIsLetterOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
+  const [selfListingRole, setSelfListingRole] = useState(null); // 'broker' | 'owner'
 
   const handleOpenEnquiry = (prop) => {
     setSelectedEnquiryProp(prop);
@@ -33,6 +36,8 @@ export default function App() {
             onOpenEditLetter={() => setIsLetterOpen(true)}
             onOpenCollaborate={() => setIsCollaborateOpen(true)}
             onOpenExport={() => setIsExportOpen(true)}
+            onOpenBrokerListing={() => setSelfListingRole('broker')}
+            onOpenOwnerListing={() => setSelfListingRole('owner')}
             onEnquire={handleOpenEnquiry}
           />
         );
@@ -41,7 +46,15 @@ export default function App() {
         return <PremiumAreaView onEnquire={handleOpenEnquiry} />;
 
       case 'all-areas':
-        return <AllAreaView onEnquire={handleOpenEnquiry} />;
+      case 'zone-b-central':
+      case 'zone-b-east':
+      case 'zone-b-north':
+      case 'zone-b-south':
+      case 'zone-b-west':
+        return <AllAreaView onEnquire={handleOpenEnquiry} zoneKey={currentView} />;
+
+      case 'calltiger-direct':
+        return <CallTigerDirectView onEnquire={handleOpenEnquiry} />;
 
       case 'admin':
         return <AdminPortal onOpenEditLetter={() => setIsLetterOpen(true)} />;
@@ -131,6 +144,12 @@ export default function App() {
       <ExportModal
         isOpen={isExportOpen}
         onClose={() => setIsExportOpen(false)}
+      />
+
+      <SelfListingModal
+        isOpen={Boolean(selfListingRole)}
+        role={selfListingRole || 'broker'}
+        onClose={() => setSelfListingRole(null)}
       />
 
       {/* Toast Notification */}

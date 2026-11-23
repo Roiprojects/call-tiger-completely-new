@@ -1,31 +1,42 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import PropertyCard from '../components/PropertyCard';
+import { getZoneByCode } from '../data/bangaloreAreas';
 
-export default function AllAreaView({ onEnquire }) {
+export default function AllAreaView({ onEnquire, zoneKey }) {
   const { properties, areas, goBack, goHome, navigateTo } = useApp();
+
+  const zoneObj = zoneKey ? getZoneByCode(zoneKey) : null;
 
   const [selectedArea, setSelectedArea] = useState('ALL');
   const [propertyType, setPropertyType] = useState('ALL'); // 'ALL' | 'RES' | 'COM' | 'HOT'
   const [sortOrder, setSortOrder] = useState('ASC'); // 'ASC' (Low to High) | 'DESC' (High to Low)
   const [searchAreaInput, setSearchAreaInput] = useState('');
 
-  // Collect areas that have at least 1 property, plus all master areas
-  const areasWithCounts = areas.map(areaName => {
+  // Base properties: if inside a zone, limit to that zone's localities unless selectedArea is overridden
+  const zoneProps = zoneObj
+    ? properties.filter(p => zoneObj.areas.includes(p.area) || zoneObj.areas.some(a => a.toLowerCase().includes(p.area.toLowerCase())))
+    : properties;
+
+  // Active localities to display in 2-col button grid
+  const baseAreasList = zoneObj ? zoneObj.areas : areas;
+
+  const areasWithCounts = baseAreasList.map(areaName => {
     const count = properties.filter(p => p.area === areaName).length;
     return { name: areaName, count };
   });
 
-  // Sort areas so those with active properties appear first, followed by alphabetical
+  // Sort areas so those with active listings appear first
   areasWithCounts.sort((a, b) => {
     if (b.count !== a.count) return b.count - a.count;
     return a.name.localeCompare(b.name);
   });
 
   const totalHotCount = properties.filter(p => p.hotCommercial || p.hotResidential).length;
+  const zoneHotCount = zoneProps.filter(p => p.hotCommercial || p.hotResidential).length;
 
   // Filtered properties
-  let filtered = properties.filter(p => {
+  let filtered = (zoneObj && selectedArea === 'ALL' ? zoneProps : properties).filter(p => {
     // Area filter
     if (selectedArea !== 'ALL' && p.area !== selectedArea) return false;
 
@@ -52,13 +63,21 @@ export default function AllAreaView({ onEnquire }) {
     : areasWithCounts;
 
   const currentAreaHotCount = (selectedArea === 'ALL'
-    ? totalHotCount
+    ? (zoneObj ? zoneHotCount : totalHotCount)
     : properties.filter(p => p.area === selectedArea && (p.hotCommercial || p.hotResidential)).length
   );
 
+  const viewHeading = zoneObj
+    ? zoneObj.fullName
+    : (selectedArea === 'ALL' ? 'BANGALORE ALL AREAS' : selectedArea.toUpperCase());
+
+  const viewSubheading = zoneObj
+    ? `${zoneObj.fullName} • ${filtered.length} PROPS`
+    : (selectedArea === 'ALL' ? `ALL BANGALORE • ${filtered.length} PROPS` : `${selectedArea} • ${filtered.length} PROPS`);
+
   return (
     <div>
-      {/* Top Header & Back Button (Screenshots 1 & 2) */}
+      {/* Top Header & Back Button (Screenshots 1, 2, 3) */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
         <button type="button" className="btn-nav-wireframe" onClick={goBack}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -70,10 +89,10 @@ export default function AllAreaView({ onEnquire }) {
 
         <div style={{ textAlign: 'center' }}>
           <h1 style={{ fontSize: '1.2rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#0F172A', margin: 0 }}>
-            {selectedArea === 'ALL' ? 'BANGALORE ALL AREAS' : selectedArea.toUpperCase()}
+            {viewHeading}
           </h1>
           <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            {selectedArea === 'ALL' ? 'ALL BANGALORE' : selectedArea} • {filtered.length} PROPS
+            {viewSubheading}
           </span>
         </div>
 
@@ -82,11 +101,11 @@ export default function AllAreaView({ onEnquire }) {
         </button>
       </div>
 
-      {/* Dual Top Action Pills (Screenshot 1) */}
+      {/* Dual Top Action Pills (Screenshot 1 & 2: ALL HOT PROPS vs B-EAST HOT [9]) */}
       <div className="top-dual-pills">
         <button
           type="button"
-          className={`btn-pill-blue ${propertyType === 'HOT' && selectedArea === 'ALL' ? 'active' : ''}`}
+          className={`btn-pill-blue ${propertyType === 'HOT' && !zoneObj && selectedArea === 'ALL' ? 'active' : ''}`}
           onClick={() => {
             setSelectedArea('ALL');
             setPropertyType('HOT');
@@ -97,20 +116,20 @@ export default function AllAreaView({ onEnquire }) {
 
         <button
           type="button"
-          className={`btn-pill-peach ${propertyType === 'HOT' && selectedArea !== 'ALL' ? 'active' : ''}`}
+          className={`btn-pill-peach ${propertyType === 'HOT' && (zoneObj || selectedArea !== 'ALL') ? 'active' : ''}`}
           onClick={() => setPropertyType('HOT')}
         >
-          <span>🔥</span> {selectedArea === 'ALL' ? 'HOT DEALS' : `${selectedArea.slice(0, 10)} HOT`}
+          <span>🔥</span> {zoneObj ? `${zoneObj.title.toUpperCase()} HOT` : (selectedArea === 'ALL' ? 'HOT DEALS' : `${selectedArea.slice(0, 10)} HOT`)}
           <span className="pill-count-badge">{currentAreaHotCount}</span>
         </button>
       </div>
 
-      {/* AREAS Section (Screenshot 2: 2-Column Buttons) */}
+      {/* AREAS Section (Screenshot 2 & 3: 2-Column Buttons) */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
         <span style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#64748B' }}>
           AREAS
         </span>
-        {areasWithCounts.length > 10 && (
+        {areasWithCounts.length > 12 && (
           <input
             type="search"
             placeholder="Search locality..."
@@ -137,11 +156,11 @@ export default function AllAreaView({ onEnquire }) {
           onClick={() => setSelectedArea('ALL')}
         >
           <span className="area-pill-name">All Areas</span>
-          <span className="area-pill-count">{properties.length}</span>
+          <span className="area-pill-count">{zoneObj ? zoneProps.length : properties.length}</span>
         </button>
 
-        {/* Locality Buttons */}
-        {displayedAreas.slice(0, 15).map(item => {
+        {/* Locality Buttons in 2 columns */}
+        {displayedAreas.slice(0, 14).map(item => {
           const isSelected = selectedArea === item.name;
           return (
             <button
@@ -157,7 +176,7 @@ export default function AllAreaView({ onEnquire }) {
         })}
       </div>
 
-      {/* PROPERTY TYPE & SORT Section (Screenshots 1 & 2) */}
+      {/* PROPERTY TYPE & SORT Section (Screenshots 1, 2, 3) */}
       <span className="filter-section-title">PROPERTY TYPE &amp; SORT</span>
 
       {/* Row 1: Property Types (ALL, RES, COM, HOT) */}
@@ -240,7 +259,7 @@ export default function AllAreaView({ onEnquire }) {
         </button>
       </div>
 
-      {/* HOT LISTS / Properties Section (Screenshot 1) */}
+      {/* HOT LISTS / Properties Section (Screenshots 1 & 2) */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
         <h2 style={{ fontSize: '1rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
           <span>🔥</span> HOT LISTS

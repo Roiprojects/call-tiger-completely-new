@@ -32,7 +32,7 @@ export function generatePdfDossier({ properties, area, division }) {
     doc.text('CALL TIGER REAL ESTATE ADVISORY — CONFIDENTIAL DOSSIER', margin, 10);
     doc.setFont('helvetica', 'normal');
     doc.setTextColor(120, 120, 120);
-    doc.text(`Desk Line: +91 98450 00000 | +91 97404 02975`, pageWidth - margin, 10, { align: 'right' });
+    doc.text(`Desk Line: +91 97404 02975`, pageWidth - margin, 10, { align: 'right' });
     doc.setDrawColor(220, 220, 220);
     doc.line(margin, 12, pageWidth - margin, 12);
   }
@@ -78,12 +78,14 @@ export function generatePdfDossier({ properties, area, division }) {
     doc.text(`₹ ${prop.priceCr} Cr`, pageWidth - margin, y, { align: 'right' });
     y += (titleLines.length * 5) + 2;
 
-    // Badges line
+    // Badges line with Hierarchy per project details-2.docx
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.setTextColor(100, 100, 100);
     const badges = [
       `Area: ${prop.area}`,
+      `Sub Area: ${prop.subArea && prop.subArea.trim() ? prop.subArea.trim() : 'nil'}`,
+      `Project: ${prop.projectName && prop.projectName.trim() ? prop.projectName.trim() : 'nil'}`,
       `Mandate: ${prop.mandate || 'Direct'} Listing`,
       prop.hotCommercial ? 'HOT COMMERCIAL' : '',
       prop.hotResidential ? 'HOT RESIDENTIAL' : '',
@@ -132,7 +134,7 @@ export function generatePdfDossier({ properties, area, division }) {
   doc.setFont('helvetica', 'italic');
   doc.setFontSize(7.5);
   doc.setTextColor(120, 120, 120);
-  const disclaimer = 'Call Tiger Discretion Policy: Technical metrics, survey references and valuations provided for authorized investor & consultant evaluation. Sourced directly from owners or cross-shared by partner consultants.';
+  const disclaimer = 'Call Tiger Discretion Policy: Technical metrics, survey references and valuations provided for authorized investor & consultant evaluation. Sourced directly from owners or cross-shared by partner consultants. Call Tiger Hotline: +91 97404 02975.';
   doc.text(doc.splitTextToSize(disclaimer, contentWidth), margin, y);
 
   const fileName = `Call_Tiger_${(area || 'Bangalore').replace(/[^a-zA-Z0-9]/g, '_')}_Dossier.pdf`;
@@ -141,30 +143,22 @@ export function generatePdfDossier({ properties, area, division }) {
 
 function getSpecSummary(prop) {
   const parts = [];
-  if (prop.formType === 'bungalow_building') {
-    if (prop.bhk) parts.push(prop.bhk);
-    if (prop.plotArea) parts.push(`Plot: ${prop.plotArea} sq.ft`);
-    if (prop.builtUpArea) parts.push(`Built-up: ${prop.builtUpArea} sq.ft`);
-    if (prop.facing) parts.push(`Facing: ${prop.facing}`);
-  } else if (prop.formType === 'site') {
-    if (prop.plotSize) parts.push(`Plot: ${prop.plotSize} sq.ft`);
-    if (prop.dimensions) parts.push(`Dim: ${prop.dimensions}`);
-    if (prop.facing) parts.push(`Facing: ${prop.facing}`);
-  } else if (prop.formType === 'commercial_building') {
-    if (prop.builtUpArea) parts.push(`Built-up: ${prop.builtUpArea} sq.ft`);
-    if (prop.rentalIncome) parts.push(`Rent: ${prop.rentalIncome}`);
-  } else if (prop.formType === 'office_space') {
-    if (prop.workstations) parts.push(`${prop.workstations} Workstations`);
-    if (prop.cabins) parts.push(`${prop.cabins} Cabins`);
-    if (prop.coveredArea) parts.push(`Covered: ${prop.coveredArea} sq.ft`);
-  } else if (prop.formType === 'land') {
-    if (prop.landType) parts.push(prop.landType);
-    if (prop.acres || prop.guntas) parts.push(`${prop.acres || 0}A ${prop.guntas || 0}G`);
-    if (prop.roadWidth) parts.push(`Road: ${prop.roadWidth}`);
-  } else if (prop.formType === 'flat') {
-    if (prop.coveredArea) parts.push(`Covered: ${prop.coveredArea} sq.ft`);
-    if (prop.facing) parts.push(`Facing: ${prop.facing}`);
-    if (prop.builderFloor) parts.push(prop.builderFloor);
-  }
+  if (prop.bhk) parts.push(`BHK: ${prop.bhk}`);
+  if (prop.plotArea || prop.plotSize) parts.push(`Plot: ${(prop.plotArea || prop.plotSize).toLocaleString('en-IN')} sq.ft`);
+  if (prop.dimensions) parts.push(`Dim: ${prop.dimensions}`);
+  if (prop.builtUpArea) parts.push(`Built-up: ${prop.builtUpArea.toLocaleString('en-IN')} sq.ft`);
+  if (prop.coveredArea) parts.push(`Covered: ${prop.coveredArea.toLocaleString('en-IN')} sq.ft`);
+  if (prop.facing) parts.push(`Facing: ${prop.facing}`);
+  if (prop.roadWidth) parts.push(`Road: ${prop.roadWidth}`);
+  if (prop.frontage) parts.push(`Frontage: ${prop.frontage}`);
+  if (prop.surveyNo) parts.push(`Survey No: ${prop.surveyNo}`);
+  if (prop.floor) parts.push(`Floor: ${prop.floor}`);
+  if (prop.workstations) parts.push(`Workstations: ${prop.workstations}`);
+  if (prop.cabins) parts.push(`Cabins: ${prop.cabins}`);
+  if (prop.carPark) parts.push(`Car Park: ${prop.carPark}`);
+  if (prop.rentalIncome) parts.push(`Rent: ${prop.rentalIncome}`);
+  if (prop.askingRent) parts.push(`Asking Rent: ${prop.askingRent}`);
+  if (prop.acres || prop.guntas) parts.push(`Extent: ${prop.acres || 0}A ${prop.guntas || 0}G`);
+  if (prop.landType) parts.push(`Land Type: ${prop.landType}`);
   return parts.join(' • ') || 'Verified Technical Specs';
 }

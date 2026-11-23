@@ -25,7 +25,7 @@ export async function generateDocxDossier({ title, properties, area, division })
           new Paragraph({
             children: [
               new TextRun({ text: 'Desk Line: ', bold: true }),
-              new TextRun('+91 98450 00000 | +91 97404 02975 | calltiger.in'),
+              new TextRun('+91 97404 02975 | calltiger.com'),
             ],
             alignment: AlignmentType.CENTER,
             spacing: { after: 400 }
@@ -42,6 +42,10 @@ export async function generateDocxDossier({ title, properties, area, division })
               children: [
                 new TextRun({ text: 'Locality / Area: ', bold: true }),
                 new TextRun(`${prop.area} | `),
+                new TextRun({ text: 'Sub Area: ', bold: true }),
+                new TextRun(`${prop.subArea || 'nil'} | `),
+                new TextRun({ text: 'Project Name: ', bold: true }),
+                new TextRun(`${prop.projectName || 'nil'} | `),
                 new TextRun({ text: 'Mandate Type: ', bold: true }),
                 new TextRun(`${prop.mandate || 'Direct'} Listing | `),
                 new TextRun({ text: 'Asking Valuation: ', bold: true }),
@@ -120,20 +124,29 @@ function getSpecSummary(prop) {
     if (prop.facing) parts.push(`Facing: ${prop.facing}`);
     if (prop.isCorner) parts.push('Corner Site');
   } else if (prop.formType === 'commercial_building') {
+    if (prop.plotArea) parts.push(`Plot Area: ${prop.plotArea} sq.ft`);
     if (prop.builtUpArea) parts.push(`Built-up: ${prop.builtUpArea} sq.ft`);
+    if (prop.roadWidth) parts.push(`Road Width: ${prop.roadWidth}`);
     if (prop.rentalIncome) parts.push(`Rent Yield: ${prop.rentalIncome}`);
+    if (prop.carPark) parts.push(`Car Parks: ${prop.carPark}`);
     if (prop.facing) parts.push(`Facing: ${prop.facing}`);
   } else if (prop.formType === 'office_space') {
     if (prop.workstations) parts.push(`Workstations: ${prop.workstations} Seats`);
     if (prop.cabins) parts.push(`Cabins: ${prop.cabins}`);
     if (prop.coveredArea) parts.push(`Covered Area: ${prop.coveredArea} sq.ft`);
+    if (prop.carPark) parts.push(`Car Parks: ${prop.carPark}`);
+    if (prop.monthlyRent) parts.push(`Monthly Rent: ${prop.monthlyRent}`);
   } else if (prop.formType === 'land') {
     if (prop.landType) parts.push(`Zoning: ${prop.landType}`);
-    if (prop.acres) parts.push(`Acres: ${prop.acres}`);
+    if (prop.acres) parts.push(`Extent: ${prop.acres} Acres`);
     if (prop.guntas) parts.push(`Guntas: ${prop.guntas}`);
     if (prop.roadWidth) parts.push(`Road Width: ${prop.roadWidth}`);
+    if (prop.frontage) parts.push(`Frontage: ${prop.frontage}`);
+    if (prop.surveyNo) parts.push(`Survey No: ${prop.surveyNo}`);
   } else if (prop.formType === 'flat') {
+    if (prop.bhk) parts.push(`BHK: ${prop.bhk}`);
     if (prop.coveredArea) parts.push(`Covered Area: ${prop.coveredArea} sq.ft`);
+    if (prop.floor) parts.push(`Floor: ${prop.floor}`);
     if (prop.facing) parts.push(`Facing: ${prop.facing}`);
     if (prop.builderFloor) parts.push(`Type: ${prop.builderFloor}`);
   }

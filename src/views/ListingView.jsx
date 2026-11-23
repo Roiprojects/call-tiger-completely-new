@@ -87,7 +87,8 @@ export default function ListingView({ viewKey, onEnquire }) {
   const [selectedArea, setSelectedArea] = useState('ALL');
   const [sortOrder, setSortOrder] = useState(meta.defaultSort);
   const [officeSortMode, setOfficeSortMode] = useState('PRICE'); // 'PRICE' | 'WORKSTATION' (Page 13 Wireframe)
-  const [layoutMode, setLayoutMode] = useState('grid'); // 'grid' | 'list'
+  const [layoutMode, setLayoutMode] = useState('plain'); // 'plain' | 'list' | 'grid'
+  const [mandateFilter, setMandateFilter] = useState('ALL'); // 'ALL' | 'Direct' | 'Indirect'
 
   // Sub-filter switches
   const [commercialSubType, setCommercialSubType] = useState('ALL'); // 'ALL' | 'SITE' | 'BUILDING' (Page 11)
@@ -183,6 +184,13 @@ export default function ListingView({ viewKey, onEnquire }) {
       if (p.bhk !== bhkFilter) return false;
     }
 
+    // Mandate filter (Direct vs Indirect Score filter)
+    if (mandateFilter !== 'ALL') {
+      const isInd = (p.mandate || 'Direct').toLowerCase() === 'indirect';
+      if (mandateFilter === 'Direct' && isInd) return false;
+      if (mandateFilter === 'Indirect' && !isInd) return false;
+    }
+
     // Hot Commercial (Page 18): Price brackets
     if (viewKey === 'hot-commercial' && hotCommBracket !== 'ALL') {
       const [minP, maxP] = hotCommBracket.split('-').map(Number);
@@ -219,6 +227,9 @@ export default function ListingView({ viewKey, onEnquire }) {
   // Uses Area Dropdown vs Chips per wireframes
   const usesDropdownArea = ['comm-10-50', 'comm-51-1000', 'hot-commercial'].includes(viewKey);
 
+  const directScore = baseProps.filter(p => (p.mandate || 'Direct').toLowerCase() !== 'indirect').length;
+  const indirectScore = baseProps.filter(p => (p.mandate || 'Direct').toLowerCase() === 'indirect').length;
+
   return (
     <div>
       {/* Listing Nav Bar (Wireframe header: [ Back ] [ Home ] Title Result Counter) */}
@@ -241,6 +252,13 @@ export default function ListingView({ viewKey, onEnquire }) {
           <div className="layout-toggle-group">
             <button
               type="button"
+              className={`layout-toggle-btn ${layoutMode === 'plain' ? 'active' : ''}`}
+              onClick={() => setLayoutMode('plain')}
+            >
+              📄 List Plain
+            </button>
+            <button
+              type="button"
               className={`layout-toggle-btn ${layoutMode === 'list' ? 'active' : ''}`}
               onClick={() => setLayoutMode('list')}
             >
@@ -259,6 +277,69 @@ export default function ListingView({ viewKey, onEnquire }) {
           </div>
         </div>
       </nav>
+
+      {/* Mandate Score Deck (From Document Specifications) */}
+      <div className="mandate-score-deck" style={{ margin: '0.75rem 0', display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={`mandate-score-chip ${mandateFilter === 'Direct' ? 'active' : ''}`}
+          onClick={() => setMandateFilter(mandateFilter === 'Direct' ? 'ALL' : 'Direct')}
+          style={{
+            flex: '1 1 240px',
+            padding: '0.65rem 1rem',
+            borderRadius: '9999px',
+            border: mandateFilter === 'Direct' ? '2px solid #2563EB' : '1px solid var(--border-medium)',
+            background: mandateFilter === 'Direct' ? '#EFF6FF' : 'var(--bg-elevated)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            CALL TIGER ---- DIRECT LISTING
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span style={{ background: '#2563EB', color: '#FFF', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px' }}>
+              SCORE - {directScore}
+            </span>
+            <span style={{ fontSize: '0.75rem', color: '#2563EB', fontWeight: 600 }}>
+              {mandateFilter === 'Direct' ? 'SHOW ALL ✕' : 'CLICK HERE →'}
+            </span>
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className={`mandate-score-chip ${mandateFilter === 'Indirect' ? 'active' : ''}`}
+          onClick={() => setMandateFilter(mandateFilter === 'Indirect' ? 'ALL' : 'Indirect')}
+          style={{
+            flex: '1 1 240px',
+            padding: '0.65rem 1rem',
+            borderRadius: '9999px',
+            border: mandateFilter === 'Indirect' ? '2px solid #D97706' : '1px solid var(--border-medium)',
+            background: mandateFilter === 'Indirect' ? '#FFFBEB' : 'var(--bg-elevated)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            cursor: 'pointer',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            CALL TIGER ---- INDIRECT LISTING
+          </span>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span style={{ background: '#D97706', color: '#FFF', fontSize: '0.75rem', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px' }}>
+              SCORE - {indirectScore}
+            </span>
+            <span style={{ fontSize: '0.75rem', color: '#D97706', fontWeight: 600 }}>
+              {mandateFilter === 'Indirect' ? 'SHOW ALL ✕' : 'CLICK HERE →'}
+            </span>
+          </span>
+        </button>
+      </div>
 
       {/* Filter Deck */}
       <section className="filter-deck">
@@ -676,12 +757,12 @@ export default function ListingView({ viewKey, onEnquire }) {
 
       {/* Property List Container */}
       <section
-        className={`property-list-container ${layoutMode === 'grid' ? 'grid-2-col' : ''}`}
+        className={`property-list-container ${layoutMode === 'grid' ? 'grid-2-col' : layoutMode === 'plain' ? 'plain-layout-stack' : 'list-layout-stack'}`}
         aria-label="List of Properties"
       >
         {filtered.length > 0 ? (
           filtered.map(p => (
-            <PropertyCard key={p.id} prop={p} onEnquire={onEnquire} />
+            <PropertyCard key={p.id} prop={p} onEnquire={onEnquire} mode={layoutMode} />
           ))
         ) : (
           <div className="empty-results-notice">

@@ -15,8 +15,16 @@ import { useApp } from '../context/AppContext';
 import FoundersLetter from '../components/FoundersLetter';
 import RequirementBox from '../components/RequirementBox';
 import PropertyCard from '../components/PropertyCard';
+import { BANGALORE_ZONES, PREMIUM_AREA_NAMES } from '../data/bangaloreAreas';
 
-export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenExport, onEnquire }) {
+export default function HomeView({
+  onOpenEditLetter,
+  onOpenCollaborate,
+  onOpenExport,
+  onOpenBrokerListing,
+  onOpenOwnerListing,
+  onEnquire
+}) {
   const { properties, navigateTo } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [hotTab, setHotTab] = useState('ALL');
@@ -24,6 +32,8 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
   // Count helper for any view
   const getCountFor = (viewKey) => {
     switch (viewKey) {
+      case 'calltiger-direct':
+        return properties.filter(p => (p.mandate || 'Direct').toLowerCase() !== 'indirect').length;
       case 'commercial':
         return properties.filter(p => p.primaryGroup === 'Commercial').length;
       case 'residential':
@@ -54,6 +64,7 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
   };
 
   const segments = [
+    { key: 'calltiger-direct', title: 'Call Tiger Direct', subtitle: '100% Direct Owner Mandates (Verified)', icon: '🐅', isHot: true },
     { key: 'commercial', title: 'Commercial', subtitle: 'Yield Buildings, Showrooms, Offices & Plots', icon: '🏢', isHot: false },
     { key: 'residential', title: 'Residential', subtitle: 'Independent Homes, Luxury Villas & Sites', icon: '🏡', isHot: false },
     { key: 'office-space', title: 'Office Space', subtitle: '50 to 5,000 Plug & Play Workstations', icon: '💼', isHot: false },
@@ -66,6 +77,55 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
     { key: 'hot-residential', title: 'Hot Residential', subtitle: 'Priority Residential Deals (0 to 100+ Cr)', icon: '🔥', isHot: true },
     { key: 'comm-10-50', title: 'Com 10 – 50 Cr', subtitle: 'Mid-Scale Commercial Sites & Yield Buildings', icon: '📈', isHot: false },
     { key: 'comm-51-1000', title: 'Com 51 – 1000 Cr', subtitle: 'Institutional Towers, SEZ Parks & Tech Campuses', icon: '🏛️', isHot: false }
+  ];
+
+  // 9 Bangalore Zones per Screenshot 3 Look & Feel
+  const bangaloreZones = [
+    {
+      key: 'zone-b-central',
+      title: 'B-Central',
+      count: properties.filter(p => BANGALORE_ZONES[0].areas.includes(p.area) || BANGALORE_ZONES[0].areas.some(a => a.toLowerCase().includes(p.area.toLowerCase()))).length
+    },
+    {
+      key: 'zone-b-east',
+      title: 'B-East',
+      count: properties.filter(p => BANGALORE_ZONES[1].areas.includes(p.area) || BANGALORE_ZONES[1].areas.some(a => a.toLowerCase().includes(p.area.toLowerCase()))).length
+    },
+    {
+      key: 'zone-b-north',
+      title: 'B-North',
+      count: properties.filter(p => BANGALORE_ZONES[2].areas.includes(p.area) || BANGALORE_ZONES[2].areas.some(a => a.toLowerCase().includes(p.area.toLowerCase()))).length
+    },
+    {
+      key: 'zone-b-south',
+      title: 'B-South',
+      count: properties.filter(p => BANGALORE_ZONES[3].areas.includes(p.area) || BANGALORE_ZONES[3].areas.some(a => a.toLowerCase().includes(p.area.toLowerCase()))).length
+    },
+    {
+      key: 'zone-b-west',
+      title: 'B-West',
+      count: properties.filter(p => BANGALORE_ZONES[4].areas.includes(p.area) || BANGALORE_ZONES[4].areas.some(a => a.toLowerCase().includes(p.area.toLowerCase()))).length
+    },
+    {
+      key: 'hot-commercial',
+      title: 'Hot Properties',
+      count: properties.filter(p => p.hotCommercial || p.hotResidential).length
+    },
+    {
+      key: 'land',
+      title: 'Land Properties',
+      count: properties.filter(p => p.formType === 'land' || p.subCategory === 'land_parcel').length
+    },
+    {
+      key: 'premium-areas',
+      title: 'B-Premium',
+      count: properties.filter(p => p.isPremiumArea || PREMIUM_AREA_NAMES.includes(p.area)).length
+    },
+    {
+      key: 'all-areas',
+      title: 'All Areas',
+      count: properties.length
+    }
   ];
 
   // Quick search filter
@@ -91,16 +151,18 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
       <FoundersLetter
         onOpenEditLetter={onOpenEditLetter}
         onOpenCollaborate={onOpenCollaborate}
+        onOpenBrokerListing={onOpenBrokerListing}
+        onOpenOwnerListing={onOpenOwnerListing}
       />
 
-      {/* 2. Top Navigation Hub (Page 10 Wireframe: [ Premium Area ] & [ All Area of Bangalore ]) */}
+      {/* 2. Top Navigation Hub (Page 10 Wireframe: [ Premium Area ], [ All Area of Bangalore ], & [ Call Tiger Direct Listing ]) */}
       <div style={{ margin: '2rem 0 1.5rem 0' }}>
         <div className="section-eyebrow">
           <span>PAGE 10 WIREFRAME HUB • SELECT AREA DISCOVERY MODE</span>
-          <span>CURATED VS. FULL BANGALORE REGISTRY</span>
+          <span>CURATED VS. FULL BANGALORE REGISTRY VS. DIRECT MANDATES</span>
         </div>
 
-        <div className="area-hub-grid">
+        <div className="area-hub-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))' }}>
           <button
             type="button"
             className="primary-category-btn"
@@ -116,9 +178,32 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
               <div className="cat-btn-tags">
                 <span className="cat-mini-tag">Sadashivanagar</span>
                 <span className="cat-mini-tag">Indiranagar</span>
-                <span className="cat-mini-tag">Koramangala</span>
+                <span className="cat-mini-tag">Defence Colony</span>
                 <span className="cat-mini-tag">Lavelle Road</span>
-                <span className="cat-mini-tag">HSR / HRBR</span>
+              </div>
+            </div>
+            <div className="cat-btn-right">
+              <span className="cat-btn-arrow">&rarr;</span>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            className="primary-category-btn"
+            style={{ borderLeftColor: '#2563EB' }}
+            onClick={() => navigateTo('calltiger-direct')}
+          >
+            <div className="cat-icon-circle" style={{ background: '#EFF6FF', color: '#2563EB' }}>
+              🐅
+            </div>
+            <div className="cat-btn-body">
+              <span className="cat-btn-title">Call Tiger Direct Listing</span>
+              <span className="cat-btn-sub">Direct Owner Mandates in All Areas</span>
+              <div className="cat-btn-tags">
+                <span className="cat-mini-tag" style={{ background: '#DBEAFE', color: '#1E40AF', fontWeight: 700 }}>
+                  {getCountFor('calltiger-direct')} Direct Properties
+                </span>
+                <span className="cat-mini-tag">1-Click PDF / Word</span>
               </div>
             </div>
             <div className="cat-btn-right">
@@ -149,6 +234,51 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
             </div>
           </button>
         </div>
+      </div>
+
+      {/* Commercial 30 Cr to 1000 Cr 1-Click Dossier Banner (From project details.docx lines 38-43) */}
+      <div style={{
+        background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
+        borderRadius: '16px',
+        padding: '1.25rem 1.5rem',
+        margin: '1.5rem 0',
+        color: '#FFFFFF',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '1rem',
+        border: '1px solid rgba(255,255,255,0.1)'
+      }}>
+        <div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.74rem', color: '#60A5FA', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>
+            ⚡ ONLY COMMERCIAL ALL OVER BANGALORE
+          </div>
+          <div style={{ fontSize: '1.25rem', fontWeight: 800, margin: '4px 0', color: '#F8FAFC' }}>
+            Executive Dossier of All Properties Above ₹30 Cr to ₹1,000 Cr
+          </div>
+          <div style={{ fontSize: '0.85rem', color: '#94A3B8' }}>
+            Download complete formatted property briefs to your MOBILE or DESKTOP with 1-click.
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenExport}
+          style={{
+            background: '#2563EB',
+            color: '#FFFFFF',
+            border: 'none',
+            borderRadius: '9999px',
+            padding: '0.65rem 1.4rem',
+            fontWeight: 700,
+            fontSize: '0.86rem',
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)',
+            transition: 'all 0.15s ease'
+          }}
+        >
+          Download in PDF or Word 📥
+        </button>
       </div>
 
       {/* 3. Instant Search Bar (Screenshot 3 Look & Feel) */}
@@ -196,10 +326,44 @@ export default function HomeView({ onOpenEditLetter, onOpenCollaborate, onOpenEx
         </div>
       )}
 
-      {/* 4. Bangalore Zones & 12 Segments (Screenshot 3 Look & Feel) */}
+      {/* 4. Bangalore Zones (Screenshot 3 Look & Feel: 9 Zones Grid) */}
       <div className="section-header-bar" style={{ marginTop: '2rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <h2 style={{ fontSize: '1.15rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#0F172A', margin: 0 }}>
-          BANGALORE ZONES &amp; SEGMENTS
+          BANGALORE ZONES
+        </h2>
+        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748B' }}>
+          9 Zones
+        </span>
+      </div>
+
+      <section className="segment-launch-grid" aria-label="Bangalore 9 Zones">
+        {bangaloreZones.map((z) => (
+          <button
+            key={z.key}
+            type="button"
+            className="segment-card"
+            onClick={() => navigateTo(z.key)}
+          >
+            <div className="segment-card-left">
+              <span className="segment-name">{z.title}</span>
+              <span className="segment-desc">{z.count} Props</span>
+            </div>
+
+            <div className="segment-card-right">
+              <div className="segment-chevron-bubble" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </div>
+            </div>
+          </button>
+        ))}
+      </section>
+
+      {/* 5. Bangalore Real Estate Categories & Segments */}
+      <div className="section-header-bar" style={{ marginTop: '2.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <h2 style={{ fontSize: '1.15rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#0F172A', margin: 0 }}>
+          CATEGORIES &amp; SCALE SEGMENTS
         </h2>
         <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748B' }}>
           {segments.length} Segments
