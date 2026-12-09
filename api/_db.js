@@ -13,6 +13,12 @@ let poolInstance = null;
 
 function createPool(useSsl) {
   const connectionString = process.env.DATABASE_URL;
+  const password = process.env.PGPASSWORD || '';
+
+  if (!connectionString && !password) {
+    throw new Error('PostgreSQL not configured (set DATABASE_URL or PGPASSWORD in environment variables).');
+  }
+
   const baseConfig = connectionString
     ? { connectionString }
     : {
@@ -20,7 +26,7 @@ function createPool(useSsl) {
         port: Number(process.env.PGPORT || 5432),
         database: process.env.PGDATABASE || 'callt67',
         user: process.env.PGUSER || 'callt67',
-        password: process.env.PGPASSWORD || ''
+        password
       };
 
   return new Pool({
@@ -28,7 +34,7 @@ function createPool(useSsl) {
     ssl: useSsl ? { rejectUnauthorized: false } : false,
     max: 5,
     idleTimeoutMillis: 15000,
-    connectionTimeoutMillis: 8000
+    connectionTimeoutMillis: 3000
   });
 }
 
