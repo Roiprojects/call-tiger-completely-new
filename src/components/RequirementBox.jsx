@@ -45,13 +45,13 @@ export default function RequirementBox() {
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap' }}>
         <div>
           <span className="letter-badge" style={{ background: 'rgba(229,180,91,0.18)', color: '#E5B45B', borderColor: 'rgba(229,180,91,0.4)' }}>
-            DIRECT CONSULTANT CONCIERGE &amp; ADVISORY DESK
+            REQUIREMENT DASHBOARD
           </span>
-          <h2 className="vault-title" style={{ marginTop: '0.65rem', fontSize: '1.75rem' }}>
-            What Is Your Property Requirement?
+          <h2 className="vault-title" style={{ marginTop: '0.65rem', fontSize: '1.65rem' }}>
+            Buyer and Agents — Share Your Requirement
           </h2>
           <p className="vault-desc" style={{ marginTop: '0.25rem', maxWidth: '680px' }}>
-            Looking for a specific commercial floor, trophy bungalow, pre-leased asset, or land parcel? Share your requirement with your mobile number below. It logs instantly to Manjunath T R's dashboard and connects directly to WhatsApp.
+            Please type your name, number and requirement. We shall get back to you immediately.
           </p>
         </div>
         <div style={{ textAlign: 'right', fontFamily: 'var(--font-mono)' }}>
@@ -99,7 +99,7 @@ export default function RequirementBox() {
               type="text"
               className="admin-input"
               style={{ background: '#101319', border: '1px solid #353D4D', color: '#F6F3EC' }}
-              placeholder="e.g. Need 4 BHK Bungalow in Sadashivanagar or 150-workstation office on ORR under ₹25 Cr..."
+              placeholder="EX: NEED 4 BHK BUNGALOW IN SADASHIVANAGAR  OR  NEED COM BUILDING RS 40 CR"
               value={requirement}
               onChange={(e) => setRequirement(e.target.value)}
               required

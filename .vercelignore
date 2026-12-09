@@ -1,0 +1,12 @@
+.env
+.env.local
+node_modules
+input
+Wireframe_Images
+*.docx
+*.md
+*.bat
+README.txt
+server.js
+app.js
+data.js

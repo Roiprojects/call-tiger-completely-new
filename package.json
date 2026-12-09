@@ -8,6 +8,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "db:init": "node scripts/init-db.js",
+    "db:reset": "node scripts/init-db.js --reset",
+    "pg:start": "powershell -NoProfile -Command \"Start-Process 'C:\\Users\\user\\postgresql-local\\pgsql\\bin\\postgres.exe' -ArgumentList '-D','C:\\Users\\user\\postgresql-local\\data','-p','5432','-h','127.0.0.1' -WindowStyle Hidden\"",
+    "pg:stop": "C:\\Users\\user\\postgresql-local\\pgsql\\bin\\pg_ctl.exe -D C:\\Users\\user\\postgresql-local\\data stop -m fast",
     "legacy-server": "node server.js"
   },
   "author": "Manjunath T R - Call Tiger",
@@ -18,7 +22,9 @@
   },
   "dependencies": {
     "docx": "^9.15.4",
+    "dotenv": "^18.0.10",
     "jspdf": "^4.2.1",
+    "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

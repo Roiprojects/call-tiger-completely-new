@@ -1,28 +1,60 @@
 /**
  * MASTER BANGALORE LOCALITIES CATALOG (100+ Areas)
- * Wireframe Pages 1 & 2: "Add all Area of Bangalore at one time to Backend database.
- * It can be 100 to 200 Area It is one time Additions. As and whenever he want to add new area, He can add it here."
- * Wireframe Page 22: "Bangalore Premium Area - Only premium area listed here."
+ * Updated with the exact 16 Premium Areas from project details-2.docx
  */
 
+export const PREMIUM_AREA_CATALOG = [
+  'Indiranagar',
+  'Sadashivanagar',
+  'Domlur',
+  'Koramangala',
+  'RMV',
+  'Benson Town',
+  'Cox Town',
+  'Jayanagar',
+  'Banashankari',
+  'MG Road',
+  'HSR Layout',
+  'HRBR Layout',
+  'Cunningham Road',
+  'Lavelle Road',
+  'Defence Colony',
+  'Richmond Town'
+];
+
 export const BANGALORE_AREAS = [
-  // Curated Premium Areas (Page 22)
-  { name: 'Sadashivanagar', isPremium: true },
+  // 16 Curated Premium Areas (project details-2.docx)
   { name: 'Indiranagar', isPremium: true },
-  { name: 'Defence Colony (Indiranagar)', isPremium: true },
-  { name: 'Yemlur', isPremium: true },
+  { name: 'Sadashivanagar', isPremium: true },
   { name: 'Domlur', isPremium: true },
-  { name: 'Koramangala (Blocks 1 to 8)', isPremium: true },
-  { name: 'Lavelle Road & Vittal Mallya Road', isPremium: true },
-  { name: 'Richmond Town & Langford Town', isPremium: true },
-  { name: 'Cunningham Road & High Grounds', isPremium: true },
-  { name: 'Benson Town & Frazer Town', isPremium: true },
-  { name: 'RMV Extension (1st & 2nd Stage)', isPremium: true },
-  { name: 'Jayanagar (Blocks 3, 4, 7, 9)', isPremium: true },
-  { name: 'HSR Layout (Sectors 1 to 7)', isPremium: true },
-  { name: 'HRBR Layout & Kalyan Nagar', isPremium: true },
-  { name: 'Banashankari (1st, 2nd, 3rd Stage)', isPremium: true },
-  { name: 'Dollar Colony (RMV & BTM)', isPremium: true },
+  { name: 'Koramangala', isPremium: true },
+  { name: 'RMV', isPremium: true },
+  { name: 'Benson Town', isPremium: true },
+  { name: 'Cox Town', isPremium: true },
+  { name: 'Jayanagar', isPremium: true },
+  { name: 'Banashankari', isPremium: true },
+  { name: 'MG Road', isPremium: true },
+  { name: 'HSR Layout', isPremium: true },
+  { name: 'HRBR Layout', isPremium: true },
+  { name: 'Cunningham Road', isPremium: true },
+  { name: 'Lavelle Road', isPremium: true },
+  { name: 'Defence Colony', isPremium: true },
+  { name: 'Richmond Town', isPremium: true },
+
+  // Expanded Prime & Prestige Localities
+  { name: 'Defence Colony (Indiranagar)', isPremium: false },
+  { name: 'Koramangala (Blocks 1 to 8)', isPremium: false },
+  { name: 'Lavelle Road & Vittal Mallya Road', isPremium: false },
+  { name: 'Richmond Town & Langford Town', isPremium: false },
+  { name: 'Cunningham Road & High Grounds', isPremium: false },
+  { name: 'Benson Town & Frazer Town', isPremium: false },
+  { name: 'RMV Extension (1st & 2nd Stage)', isPremium: false },
+  { name: 'Jayanagar (Blocks 3, 4, 7, 9)', isPremium: false },
+  { name: 'HSR Layout (Sectors 1 to 7)', isPremium: false },
+  { name: 'HRBR Layout & Kalyan Nagar', isPremium: false },
+  { name: 'Banashankari (1st, 2nd, 3rd Stage)', isPremium: false },
+  { name: 'Dollar Colony (RMV & BTM)', isPremium: false },
+  { name: 'Yemlur', isPremium: false },
 
   // Commercial & Tech Hubs
   { name: 'Central Business District (CBD / MG Road)', isPremium: false },
@@ -99,137 +131,4 @@ export const BANGALORE_AREAS = [
 
 export const DEFAULT_AREA_NAMES = BANGALORE_AREAS.map(a => a.name);
 
-export const PREMIUM_AREA_NAMES = BANGALORE_AREAS.filter(a => a.isPremium).map(a => a.name);
-
-export const BANGALORE_ZONES = [
-  {
-    key: 'zone-b-central',
-    code: 'b-central',
-    title: 'B-Central',
-    fullName: 'BANGALORE CENTRAL',
-    areas: [
-      'Sadashivanagar',
-      'Central Business District (CBD / MG Road)',
-      'Brigade Road & Residency Road',
-      'Lavelle Road & Vittal Mallya Road',
-      'Richmond Town & Langford Town',
-      'Cunningham Road & High Grounds',
-      'Benson Town & Frazer Town',
-      'Seshadripuram & Kumara Park',
-      'Wilson Garden & Shanti Nagar',
-      'Austin Town & Victoria Layout'
-    ]
-  },
-  {
-    key: 'zone-b-east',
-    code: 'b-east',
-    title: 'B-East',
-    fullName: 'BANGALORE EAST',
-    areas: [
-      'Indiranagar',
-      'Defence Colony (Indiranagar)',
-      'Old Airport Road',
-      'KR Puram',
-      'KR Puram & Ramamurthy Nagar',
-      'Brookefield',
-      'Brookefield & Kundalahalli',
-      'Mahadevapura',
-      'Hoodi & Mahadevapura',
-      'CV Raman Nagar',
-      'Whitefield',
-      'Whitefield (EPIP Zone & ITPL)',
-      'Whitefield (Channasandra & Hope Farm)',
-      'Marathahalli',
-      'Outer Ring Road (Marathahalli)',
-      'HRBR Layout',
-      'HRBR Layout & Kalyan Nagar',
-      'Kalyan Nagar',
-      'Jeevan Bima Nagar',
-      'Domlur',
-      'Domlur & Inner Ring Road',
-      'Yemlur',
-      'Kasturi Nagar & OMBR Layout',
-      'Banaswadi & Cooke Town',
-      'Cox Town & Richards Town',
-      'Ulsoor & Cambridge Layout',
-      'Panathur & Balagere',
-      'Kadugodi & Belathur',
-      'Hoskote & Old Madras Road (NH-75)',
-      'Budigere Cross & Mandur'
-    ]
-  },
-  {
-    key: 'zone-b-north',
-    code: 'b-north',
-    title: 'B-North',
-    fullName: 'BANGALORE NORTH',
-    areas: [
-      'RMV Extension (1st & 2nd Stage)',
-      'Dollar Colony (RMV & BTM)',
-      'Hebbal & Bellary Road (NH-44)',
-      'Devanahalli & Airport Corridor',
-      'Yelahanka (New Town & Old Town)',
-      'Jakkur & Kogilu',
-      'Thanisandra Main Road',
-      'Hennur Main Road & Bagalur',
-      'Sahakara Nagar & Vidyaranyapura',
-      'Manyata Tech Park & Nagawara',
-      'Bagalur & Hardware Park',
-      'Kannuru & Chikkajala',
-      'Mathikere & Sanjaynagar'
-    ]
-  },
-  {
-    key: 'zone-b-south',
-    code: 'b-south',
-    title: 'B-South',
-    fullName: 'BANGALORE SOUTH',
-    areas: [
-      'Koramangala (Blocks 1 to 8)',
-      'HSR Layout (Sectors 1 to 7)',
-      'Jayanagar (Blocks 3, 4, 7, 9)',
-      'JP Nagar (Phases 1 to 9)',
-      'BTM Layout (Phases 1 & 2)',
-      'Bannerghatta Road (Arekere & Hulimavu)',
-      'Kanakapura Road (Konanakunte to Thalaghattapura)',
-      'Basavanagudi & Shankarapuram',
-      'Sarjapur Road (Carmelaram & Doddakannelli)',
-      'Outer Ring Road (Bellandur)',
-      'Outer Ring Road (Kadubeesanahalli)',
-      'Electronic City (Phase 1)',
-      'Electronic City (Phase 2)',
-      'Gottigere & Begur',
-      'Hulimavu & Akshayanagar',
-      'Harlur Road & Kasavanahalli',
-      'Banashankari (1st, 2nd, 3rd Stage)',
-      'Singasandra & Kudlu Gate',
-      'Hosa Road & Parappana Agrahara'
-    ]
-  },
-  {
-    key: 'zone-b-west',
-    code: 'b-west',
-    title: 'B-West',
-    fullName: 'BANGALORE WEST',
-    areas: [
-      'Malleshwaram & Vyalikaval',
-      'Rajajinagar & West of Chord Road',
-      'Yeshwanthpur & Goraguntepalya',
-      'Peenya Industrial Area (Stages 1 to 4)',
-      'Vijayanagar & RPC Layout',
-      'Nagarbhavi & Chandra Layout',
-      'Mahalakshmi Layout & Nandini Layout',
-      'Mysore Road & Kengeri',
-      'Nelamangala & Tumkur Road NH-48',
-      'Bidadi Industrial Area',
-      'Girinagar & Hanumantha Nagar',
-      'Padmanabhanagar & Uttarahalli',
-      'Magadi Road & Tavarekere'
-    ]
-  }
-];
-
-export function getZoneByCode(code) {
-  return BANGALORE_ZONES.find(z => z.code === code || z.key === code);
-}
-
+export const PREMIUM_AREA_NAMES = PREMIUM_AREA_CATALOG;

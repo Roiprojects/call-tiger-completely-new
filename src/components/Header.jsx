@@ -66,7 +66,7 @@ export default function Header({ onOpenCollaborate, onOpenExport }) {
               onClick={onOpenExport}
               title="Download Portfolio in PDF or Word"
             >
-              📥 PDF / Word Dossier
+              📥 Download PDF / Word
             </button>
 
             <button
@@ -89,14 +89,6 @@ export default function Header({ onOpenCollaborate, onOpenExport }) {
             <a href={`tel:${founderLetter.conciergePhone}`} className="btn-header btn-concierge">
               📞 {founderLetter.conciergePhone}
             </a>
-
-            <button
-              type="button"
-              className={`btn-header ${currentView === 'admin' ? 'btn-admin-active' : ''}`}
-              onClick={() => navigateTo(currentView === 'admin' ? 'home' : 'admin')}
-            >
-              {currentView === 'admin' ? '← Client View' : '⚙ Admin Portal'}
-            </button>
           </div>
 
           {/* Mobile Action Cluster (<= 768px) */}
@@ -182,7 +174,7 @@ export default function Header({ onOpenCollaborate, onOpenExport }) {
                 className="drawer-action-btn secondary"
                 onClick={() => { onOpenExport(); setIsMobileDrawerOpen(false); }}
               >
-                📥 PDF / Word Dossier
+                📥 Download PDF / Word
               </button>
             </div>
 
@@ -266,19 +258,6 @@ export default function Header({ onOpenCollaborate, onOpenExport }) {
               </button>
               <button type="button" className="drawer-nav-link" onClick={() => handleNavClick('comm-51-1000')}>
                 <span>🏛️ Commercial 51 – 1000 Cr</span>
-                <span className="drawer-arrow">&rarr;</span>
-              </button>
-            </div>
-
-            {/* Admin Portal Link */}
-            <div className="drawer-section-title">ADMINISTRATION &amp; CONTROLS</div>
-            <div className="drawer-nav-list">
-              <button
-                type="button"
-                className={`drawer-nav-link ${currentView === 'admin' ? 'active' : ''}`}
-                onClick={() => handleNavClick('admin')}
-              >
-                <span>⚙ Admin Management Portal (Pages 1-8)</span>
                 <span className="drawer-arrow">&rarr;</span>
               </button>
             </div>

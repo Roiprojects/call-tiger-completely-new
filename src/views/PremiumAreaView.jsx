@@ -1,247 +1,249 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import PropertyCard from '../components/PropertyCard';
+import { matchesLocality } from '../utils/propertyHelpers';
 
 export default function PremiumAreaView({ onEnquire }) {
   const { properties, premiumAreas, goBack, goHome } = useApp();
 
   const [selectedArea, setSelectedArea] = useState('ALL');
-  const [propertyType, setPropertyType] = useState('ALL'); // 'ALL' | 'RES' | 'COM' | 'HOT'
-  const [sortOrder, setSortOrder] = useState('ASC'); // 'ASC' | 'DESC'
+  const [categoryTab, setCategoryTab] = useState('ALL'); // 'ALL' | 'RES' | 'COM' | 'OFFICE'
+  const [mandateFilter, setMandateFilter] = useState('ALL'); // 'ALL' | 'Direct' | 'Indirect'
+  const [sortOrder, setSortOrder] = useState('DESC'); // 'DESC' (H-L) | 'ASC' (L-H)
+  const [viewMode, setViewMode] = useState('grid'); // 'list' | 'grid'
 
-  // Filter properties
-  let filtered = properties.filter(p => {
-    // Premium Area filter
+  // Base properties matching selected premium area(s)
+  const areaProps = properties.filter(p => {
     if (selectedArea === 'ALL') {
-      const isPremiumLocality = premiumAreas.some(pa =>
-        p.area.toLowerCase().includes(pa.toLowerCase()) || pa.toLowerCase().includes(p.area.toLowerCase())
-      );
-      if (!isPremiumLocality) return false;
-    } else {
-      const matches = p.area.toLowerCase().includes(selectedArea.toLowerCase()) ||
-                      selectedArea.toLowerCase().includes(p.area.toLowerCase());
-      if (!matches) return false;
+      return premiumAreas.some(pa => matchesLocality(p, pa));
     }
+    return matchesLocality(p, selectedArea);
+  });
 
-    // Property Type filter
-    if (propertyType === 'RES') {
-      return p.primaryGroup === 'Residential';
-    } else if (propertyType === 'COM') {
-      return p.primaryGroup === 'Commercial';
-    } else if (propertyType === 'HOT') {
-      return Boolean(p.hotCommercial || p.hotResidential);
-    }
+  // Category counts for the active area selection
+  const resCount = areaProps.filter(p => p.primaryGroup === 'Residential').length;
+  const comCount = areaProps.filter(p => p.primaryGroup === 'Commercial' && p.formType !== 'office_space').length;
+  const offCount = areaProps.filter(p => p.formType === 'office_space' || p.subCategory === 'office_space').length;
+
+  // Apply category filter
+  const catFiltered = areaProps.filter(p => {
+    if (categoryTab === 'RES') return p.primaryGroup === 'Residential';
+    if (categoryTab === 'COM') return p.primaryGroup === 'Commercial' && p.formType !== 'office_space';
+    if (categoryTab === 'OFFICE') return p.formType === 'office_space' || p.subCategory === 'office_space';
+    return true;
+  });
+
+  // Direct vs Indirect counts (Scores from project details-2.docx)
+  const directScore = catFiltered.filter(p => (p.mandate || 'Direct') === 'Direct').length;
+  const indirectScore = catFiltered.filter(p => p.mandate === 'Indirect').length;
+
+  // Apply mandate filter
+  let filtered = catFiltered.filter(p => {
+    if (mandateFilter === 'Direct') return (p.mandate || 'Direct') === 'Direct';
+    if (mandateFilter === 'Indirect') return p.mandate === 'Indirect';
     return true;
   });
 
   // Sort
-  filtered.sort((a, b) => {
+  filtered = [...filtered].sort((a, b) => {
     const pa = Number(a.priceCr) || 0;
     const pb = Number(b.priceCr) || 0;
     return sortOrder === 'ASC' ? pa - pb : pb - pa;
   });
 
-  const premiumHotCount = properties.filter(p =>
-    (p.hotCommercial || p.hotResidential) &&
-    premiumAreas.some(pa => p.area.toLowerCase().includes(pa.toLowerCase()) || pa.toLowerCase().includes(p.area.toLowerCase()))
-  ).length;
-
   return (
     <div>
-      {/* Top Header & Back Button (Screenshots 1 & 2) */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-        <button type="button" className="btn-nav-wireframe" onClick={goBack}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-          Back
-        </button>
+      {/* Top Bar: ← Back | ⌂ Home | Bangalore Premium Areas | Listing Count */}
+      <div className="listing-nav-bar" style={{ marginBottom: '1.25rem' }}>
+        <div className="nav-buttons-group">
+          <button type="button" className="btn-nav-wireframe" onClick={goBack}>
+            ← Back
+          </button>
+          <button type="button" className="btn-nav-wireframe" onClick={goHome}>
+            ⌂ Home
+          </button>
+        </div>
 
-        <div style={{ textAlign: 'center' }}>
-          <h1 style={{ fontSize: '1.2rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#0F172A', margin: 0 }}>
-            {selectedArea === 'ALL' ? 'BANGALORE PREMIUM' : selectedArea.toUpperCase()}
-          </h1>
-          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#2563EB', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            {selectedArea === 'ALL' ? 'PRIME LOCALITIES' : selectedArea} • {filtered.length} PROPS
+        <div className="listing-title-wrap">
+          <h1 className="listing-active-title">Bangalore Premium Areas</h1>
+          <span className="listing-active-subtitle">
+            {filtered.length} {filtered.length === 1 ? 'Listing' : 'Listings'} in {selectedArea === 'ALL' ? 'All 16 Premium Localities' : selectedArea}
           </span>
         </div>
 
-        <button type="button" className="btn-nav-wireframe" onClick={goHome} title="Home">
-          ⌂ Home
-        </button>
+        <div className="listing-result-counter">
+          {filtered.length} Listings
+        </div>
       </div>
 
-      {/* Dual Top Action Pills (Screenshot 1) */}
-      <div className="top-dual-pills">
-        <button
-          type="button"
-          className={`btn-pill-blue ${propertyType === 'HOT' && selectedArea === 'ALL' ? 'active' : ''}`}
-          onClick={() => {
-            setSelectedArea('ALL');
-            setPropertyType('HOT');
-          }}
-        >
-          <span>🔥</span> ALL HOT PROPS
-        </button>
-
-        <button
-          type="button"
-          className={`btn-pill-peach ${propertyType === 'HOT' && selectedArea !== 'ALL' ? 'active' : ''}`}
-          onClick={() => setPropertyType('HOT')}
-        >
-          <span>🔥</span> {selectedArea === 'ALL' ? 'B-PREMIUM HOT' : `${selectedArea.slice(0, 10)} HOT`}
-          <span className="pill-count-badge">{premiumHotCount}</span>
-        </button>
-      </div>
-
-      {/* AREAS Section (Screenshot 2: 2-Column Buttons) */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-        <span style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#64748B' }}>
-          PREMIUM LOCALITIES
-        </span>
-      </div>
-
-      <div className="area-grid-2col">
-        {/* All Premium First Button */}
+      {/* 16 Premium Area Pills (4x4 grid on desktop, 2-col on mobile) */}
+      <div className="premium-areas-4col">
         <button
           type="button"
           className={`area-card-pill ${selectedArea === 'ALL' ? 'active' : ''}`}
           onClick={() => setSelectedArea('ALL')}
         >
-          <span className="area-pill-name">All Premium Areas</span>
+          <span className="area-pill-name">ALL PREMIUM AREAS</span>
           <span className="area-pill-count">
-            {properties.filter(p => premiumAreas.some(pa => p.area.toLowerCase().includes(pa.toLowerCase()) || pa.toLowerCase().includes(p.area.toLowerCase()))).length}
+            {properties.filter(p => premiumAreas.some(pa => matchesLocality(p, pa))).length}
           </span>
         </button>
 
-        {/* Prime Area Buttons */}
         {premiumAreas.map(areaName => {
-          const count = properties.filter(p =>
-            p.area.toLowerCase().includes(areaName.toLowerCase()) ||
-            areaName.toLowerCase().includes(p.area.toLowerCase())
-          ).length;
-          const isSelected = selectedArea === areaName;
-
+          const count = properties.filter(p => matchesLocality(p, areaName)).length;
           return (
             <button
               key={areaName}
               type="button"
-              className={`area-card-pill ${isSelected ? 'active' : ''}`}
+              className={`area-card-pill ${selectedArea === areaName ? 'active' : ''}`}
               onClick={() => setSelectedArea(areaName)}
             >
-              <span className="area-pill-name">{areaName}</span>
+              <span className="area-pill-name">{areaName.toUpperCase()}</span>
               <span className="area-pill-count">{count}</span>
             </button>
           );
         })}
       </div>
 
-      {/* PROPERTY TYPE & SORT Section (Screenshots 1 & 2) */}
-      <span className="filter-section-title">PROPERTY TYPE &amp; SORT</span>
+      {/* FILTER Deck (exact structure from project details-2.docx) */}
+      <section className="filter-deck" style={{ marginTop: '1.25rem' }}>
+        <div className="filter-group full-width">
+          <span className="filter-label">FILTER BY CATEGORY</span>
+          <div className="ct-category-filter-grid">
+            <button
+              type="button"
+              className={`ct-cat-btn ${categoryTab === 'ALL' ? 'active' : ''}`}
+              onClick={() => setCategoryTab('ALL')}
+            >
+              <span className="ct-cat-title">ALL CATEGORY</span>
+              <span className="ct-cat-sub">{areaProps.length} Total</span>
+            </button>
 
-      {/* Row 1: Property Types (ALL, RES, COM, HOT) */}
-      <div className="filter-chips-row">
-        <button
-          type="button"
-          className={`property-type-pill ${propertyType === 'ALL' ? 'active' : ''}`}
-          onClick={() => setPropertyType('ALL')}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
-            <path d="M9 22v-4h6v4" />
-            <line x1="8" y1="6" x2="8.01" y2="6" />
-            <line x1="16" y1="6" x2="16.01" y2="6" />
-            <line x1="12" y1="6" x2="12.01" y2="6" />
-            <line x1="8" y1="10" x2="8.01" y2="10" />
-            <line x1="16" y1="10" x2="16.01" y2="10" />
-            <line x1="12" y1="10" x2="12.01" y2="10" />
-          </svg>
-          ALL
-        </button>
+            <button
+              type="button"
+              className={`ct-cat-btn ${categoryTab === 'RES' ? 'active' : ''}`}
+              onClick={() => setCategoryTab('RES')}
+            >
+              <span className="ct-cat-title">RESIDENTIAL ({resCount})</span>
+              <span className="ct-cat-sub">HOME / SITE / FLAT</span>
+            </button>
 
-        <button
-          type="button"
-          className={`property-type-pill ${propertyType === 'RES' ? 'active' : ''}`}
-          onClick={() => setPropertyType('RES')}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-          </svg>
-          RES
-        </button>
+            <button
+              type="button"
+              className={`ct-cat-btn ${categoryTab === 'COM' ? 'active' : ''}`}
+              onClick={() => setCategoryTab('COM')}
+            >
+              <span className="ct-cat-title">COMMERCIAL ({comCount})</span>
+              <span className="ct-cat-sub">BUILDING / SITES</span>
+            </button>
 
-        <button
-          type="button"
-          className={`property-type-pill ${propertyType === 'COM' ? 'active' : ''}`}
-          onClick={() => setPropertyType('COM')}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="3" width="18" height="18" rx="2" />
-            <path d="M9 3v18" />
-            <path d="M15 3v18" />
-          </svg>
-          COM
-        </button>
+            <button
+              type="button"
+              className={`ct-cat-btn ${categoryTab === 'OFFICE' ? 'active' : ''}`}
+              onClick={() => setCategoryTab('OFFICE')}
+            >
+              <span className="ct-cat-title">OFFICE SPACE ({offCount})</span>
+              <span className="ct-cat-sub">PLUG N PLAY</span>
+            </button>
+          </div>
+        </div>
 
-        <button
-          type="button"
-          className={`property-type-pill ${propertyType === 'HOT' ? 'active' : ''}`}
-          onClick={() => setPropertyType('HOT')}
-        >
-          <span>🔥</span> HOT
-        </button>
-      </div>
+        {/* Sort + Mandate Split Score Bars */}
+        <div className="ct-mandate-split-row">
+          <button
+            type="button"
+            className={`ct-mandate-bar direct ${mandateFilter === 'Direct' ? 'active' : ''}`}
+            onClick={() => setMandateFilter(prev => (prev === 'Direct' ? 'ALL' : 'Direct'))}
+          >
+            <span className="ct-mandate-label">CALL TIGER — DIRECT LISTING</span>
+            <span className="ct-mandate-score">SCORE - {directScore}</span>
+            <span className="ct-mandate-cta">{mandateFilter === 'Direct' ? 'ACTIVE ✓' : 'CLICK HERE'}</span>
+          </button>
 
-      {/* Row 2: Sort (LOW TO HIGH, HIGH TO LOW) */}
-      <div className="filter-chips-row" style={{ marginBottom: '1.75rem' }}>
-        <button
-          type="button"
-          className={`sort-pill ${sortOrder === 'ASC' ? 'active' : ''}`}
-          onClick={() => setSortOrder('ASC')}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <polyline points="19 12 12 19 5 12" />
-          </svg>
-          LOW TO HIGH
-        </button>
+          <button
+            type="button"
+            className={`ct-mandate-bar indirect ${mandateFilter === 'Indirect' ? 'active' : ''}`}
+            onClick={() => setMandateFilter(prev => (prev === 'Indirect' ? 'ALL' : 'Indirect'))}
+          >
+            <span className="ct-mandate-label">CALL TIGER — INDIRECT LISTING</span>
+            <span className="ct-mandate-score">SCORE - {indirectScore}</span>
+            <span className="ct-mandate-cta">{mandateFilter === 'Indirect' ? 'ACTIVE ✓' : 'CLICK HERE'}</span>
+          </button>
+        </div>
 
-        <button
-          type="button"
-          className={`sort-pill ${sortOrder === 'DESC' ? 'active' : ''}`}
-          onClick={() => setSortOrder('DESC')}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="19" x2="12" y2="5" />
-            <polyline points="5 12 12 5 19 12" />
-          </svg>
-          HIGH TO LOW
-        </button>
-      </div>
+        {/* Bottom Toolbar: Sort (H-L / L-H) + View Mode Switcher (LIST PLAIN | LIST | GRID) */}
+        <div className="ct-toolbar-bottom">
+          <div className="filter-chips-row" style={{ marginBottom: 0 }}>
+            <button
+              type="button"
+              className={`sort-pill ${sortOrder === 'DESC' ? 'active' : ''}`}
+              onClick={() => setSortOrder('DESC')}
+            >
+              ↓ HIGH TO LOW (H-L)
+            </button>
+            <button
+              type="button"
+              className={`sort-pill ${sortOrder === 'ASC' ? 'active' : ''}`}
+              onClick={() => setSortOrder('ASC')}
+            >
+              ↑ LOW TO HIGH (L-H)
+            </button>
+            {mandateFilter !== 'ALL' && (
+              <button
+                type="button"
+                className="sort-pill"
+                onClick={() => setMandateFilter('ALL')}
+              >
+                Show Both Direct &amp; Indirect
+              </button>
+            )}
+          </div>
 
-      {/* HOT LISTS / Properties Section */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-        <h2 style={{ fontSize: '1rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.04em', color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-          <span>🔥</span> HOT LISTS
-        </h2>
-        <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#64748B' }}>
-          {filtered.length} Properties
-        </span>
-      </div>
+          <div className="layout-toggle-group" role="tablist" aria-label="View Mode">
+            <button
+              type="button"
+              className={`layout-toggle-btn ${viewMode === 'list' ? 'active' : ''}`}
+              onClick={() => setViewMode('list')}
+            >
+              ☰ LIST
+            </button>
+            <button
+              type="button"
+              className={`layout-toggle-btn ${viewMode === 'grid' ? 'active' : ''}`}
+              onClick={() => setViewMode('grid')}
+            >
+              ⊞ GRID
+            </button>
+          </div>
+        </div>
+      </section>
 
-      {/* Property Cards */}
-      <section className="property-list-container grid-2-col" aria-label="Premium Area Properties">
+      {/* Property Results */}
+      <section
+        className={`property-list-container ${viewMode === 'grid' ? 'grid-2-col' : ''}`}
+        aria-label="Premium Area Properties"
+      >
         {filtered.length > 0 ? (
           filtered.map(p => (
-            <PropertyCard key={p.id} prop={p} onEnquire={onEnquire} />
+            <PropertyCard key={p.id} prop={p} onEnquire={onEnquire} viewMode={viewMode} />
           ))
         ) : (
           <div className="empty-results-notice">
             <h3 className="empty-results-title">No Listings Match Current Filter</h3>
             <p className="empty-results-sub">
-              Try switching to "ALL" in Property Type or select another premium locality above.
+              Try switching to &quot;ALL CATEGORY&quot;, resetting Direct/Indirect filter, or selecting another locality above.
             </p>
+            <button
+              type="button"
+              className="btn-nav-wireframe"
+              onClick={() => {
+                setSelectedArea('ALL');
+                setCategoryTab('ALL');
+                setMandateFilter('ALL');
+              }}
+            >
+              Reset All Filters
+            </button>
           </div>
         )}
       </section>

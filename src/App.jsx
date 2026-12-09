@@ -5,27 +5,31 @@ import MobileBottomBar from './components/MobileBottomBar';
 import HomeView from './views/HomeView';
 import PremiumAreaView from './views/PremiumAreaView';
 import AllAreaView from './views/AllAreaView';
-import CallTigerDirectView from './views/CallTigerDirectView';
+import DirectListingView from './views/DirectListingView';
 import ListingView from './views/ListingView';
 import AdminPortal from './views/AdminPortal';
 import EnquiryModal from './components/EnquiryModal';
 import CollaborateModal from './components/CollaborateModal';
 import LetterModal from './components/LetterModal';
 import ExportModal from './components/ExportModal';
-import SelfListingModal from './components/SelfListingModal';
 
 export default function App() {
-  const { currentView, toastMessage, goHome, navigateTo } = useApp();
+  const { currentView, toastMessage, goHome } = useApp();
 
   // Modals state
   const [selectedEnquiryProp, setSelectedEnquiryProp] = useState(null);
   const [isCollaborateOpen, setIsCollaborateOpen] = useState(false);
+  const [collaborateMode, setCollaborateMode] = useState('broker'); // 'broker' | 'owner'
   const [isLetterOpen, setIsLetterOpen] = useState(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
-  const [selfListingRole, setSelfListingRole] = useState(null); // 'broker' | 'owner'
 
   const handleOpenEnquiry = (prop) => {
     setSelectedEnquiryProp(prop);
+  };
+
+  const handleOpenCollaborate = (mode = 'broker') => {
+    setCollaborateMode(mode === 'owner' ? 'owner' : 'broker');
+    setIsCollaborateOpen(true);
   };
 
   const renderCurrentView = () => {
@@ -34,10 +38,8 @@ export default function App() {
         return (
           <HomeView
             onOpenEditLetter={() => setIsLetterOpen(true)}
-            onOpenCollaborate={() => setIsCollaborateOpen(true)}
+            onOpenCollaborate={handleOpenCollaborate}
             onOpenExport={() => setIsExportOpen(true)}
-            onOpenBrokerListing={() => setSelfListingRole('broker')}
-            onOpenOwnerListing={() => setSelfListingRole('owner')}
             onEnquire={handleOpenEnquiry}
           />
         );
@@ -46,21 +48,15 @@ export default function App() {
         return <PremiumAreaView onEnquire={handleOpenEnquiry} />;
 
       case 'all-areas':
-      case 'zone-b-central':
-      case 'zone-b-east':
-      case 'zone-b-north':
-      case 'zone-b-south':
-      case 'zone-b-west':
-        return <AllAreaView onEnquire={handleOpenEnquiry} zoneKey={currentView} />;
+        return <AllAreaView onEnquire={handleOpenEnquiry} />;
 
-      case 'calltiger-direct':
-        return <CallTigerDirectView onEnquire={handleOpenEnquiry} />;
+      case 'direct-listings':
+        return <DirectListingView onEnquire={handleOpenEnquiry} />;
 
       case 'admin':
         return <AdminPortal onOpenEditLetter={() => setIsLetterOpen(true)} />;
 
       default:
-        // Any of the 10 listing views (Pages 11 to 20)
         return (
           <ListingView
             viewKey={currentView}
@@ -73,7 +69,7 @@ export default function App() {
   return (
     <>
       <Header
-        onOpenCollaborate={() => setIsCollaborateOpen(true)}
+        onOpenCollaborate={() => handleOpenCollaborate('broker')}
         onOpenExport={() => setIsExportOpen(true)}
       />
 
@@ -85,9 +81,9 @@ export default function App() {
       <footer className="app-footer">
         <div className="footer-inner">
           <div className="footer-col-main">
-            <div className="footer-title">CALL TIGER • MANJUNATH T R</div>
+            <div className="footer-title">CALL TIGER • MANJUNATH T R • +91 97404 02975</div>
             <p className="footer-disclaimer">
-              Built for transparent collaboration among premier real estate consultants and direct property owners. Properties sourced directly from owners are marked as <strong>Direct Listings</strong>, and properties shared by fellow consultants are clearly marked as <strong>Indirect Listings</strong>. Together, we close more deals through trust and technical accuracy.
+              Built for transparent collaboration among premier real estate consultants and direct property owners. Properties sourced directly from owners are marked as <strong>Direct Listings</strong>, and properties shared by fellow consultants are clearly marked as <strong>Indirect Listings</strong>. Owner and agent phone numbers remain strictly private with Call Tiger Admin.
             </p>
           </div>
           <div className="footer-links-col">
@@ -107,20 +103,30 @@ export default function App() {
                 type="button"
                 className="btn-nav-wireframe"
                 style={{ background: '#1E232E', color: '#E5B45B', borderColor: '#B88028' }}
-                onClick={() => setIsCollaborateOpen(true)}
+                onClick={() => handleOpenCollaborate('broker')}
               >
-                + Share Your Listing
+                + Broker Listing
               </button>
               <button
                 type="button"
                 className="btn-nav-wireframe"
-                style={{ background: '#1E232E', color: '#F6F3EC', borderColor: '#353D4D' }}
-                onClick={() => navigateTo('admin')}
+                style={{ background: '#1E232E', color: '#31C48D', borderColor: '#0E7448' }}
+                onClick={() => handleOpenCollaborate('owner')}
               >
-                ⚙ Admin Portal
+                + Owner Listing
               </button>
             </div>
           </div>
+        </div>
+        <div className="footer-credit-bar">
+          <a
+            href="https://wa.me/919945379333"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="footer-credit-link"
+          >
+            Developed By <strong>ROI Infotech</strong>
+          </a>
         </div>
       </footer>
 
@@ -133,6 +139,7 @@ export default function App() {
 
       <CollaborateModal
         isOpen={isCollaborateOpen}
+        initialMode={collaborateMode}
         onClose={() => setIsCollaborateOpen(false)}
       />
 
@@ -146,19 +153,13 @@ export default function App() {
         onClose={() => setIsExportOpen(false)}
       />
 
-      <SelfListingModal
-        isOpen={Boolean(selfListingRole)}
-        role={selfListingRole || 'broker'}
-        onClose={() => setSelfListingRole(null)}
-      />
-
       {/* Toast Notification */}
       <div className={`toast-notification ${toastMessage ? 'show' : ''}`} role="status">
         {toastMessage}
       </div>
 
-      {/* Luxury Mobile Bottom Dock (<= 768px) */}
-      <MobileBottomBar onOpenCollaborate={() => setIsCollaborateOpen(true)} />
+      {/* Mobile Bottom Dock */}
+      <MobileBottomBar onOpenCollaborate={() => handleOpenCollaborate('broker')} />
     </>
   );
 }

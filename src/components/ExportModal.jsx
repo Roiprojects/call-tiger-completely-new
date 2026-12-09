@@ -1,75 +1,135 @@
 /**
- * PAGE 21 WIREFRAME: PDF & WORD FORMAT DOSSIER EXPORT MODAL
- * Enhanced with specifications from project details.docx:
- * - Choose Area
- * - Format: PDF or Word
- * - Multi-category checkboxes: [Com ✓] [Resi ✓] [Land ✓] [Gated Community ✓] [Office Space Rent ✓] [Office Space Sale ✓]
- * - Commercial brackets: 5-15 Cr, 16-50 Cr, 30-1000 Cr, 50-1000 Cr
- * - 1-Click Instant Executive Dossier presets
+ * PDF & WORD FORMAT DOSSIER EXPORT MODAL (project details-2.docx)
+ * Two dedicated export modes:
+ * 1. Area-Specific Export: Choose Area / Locality + [✓] Commercial + [✓] Residential
+ * 2. All-Area Specialty Export: All Area / Locality + [✓] Land + [✓] Gated + [✓] Office Rent + [✓] Office Sale
  */
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { generateDocxDossier } from '../utils/docxGenerator';
 import { generatePdfDossier } from '../utils/pdfGenerator';
+import { getCardKind, matchesLocality } from '../utils/propertyHelpers';
 
 export default function ExportModal({ isOpen, onClose }) {
   const { properties, areas, showToast } = useApp();
 
-  const [selectedArea, setSelectedArea] = useState('ALL');
+  const [exportMode, setExportMode] = useState('area'); // 'area' | 'specialty'
+
+  // Section 1: Area-Specific (Multi-Area selection)
+  const [selectAllAreas, setSelectAllAreas] = useState(true);
+  const [selectedAreas, setSelectedAreas] = useState([]);
+  const [areaSearch, setAreaSearch] = useState('');
   const [includeCommercial, setIncludeCommercial] = useState(true);
   const [includeResidential, setIncludeResidential] = useState(true);
+
+  // Section 2: All Area Specialty (Land, Gated, Office Rent, Office Sale)
+  const [specArea, setSpecArea] = useState('ALL');
   const [includeLand, setIncludeLand] = useState(true);
   const [includeGated, setIncludeGated] = useState(true);
   const [includeOfficeRent, setIncludeOfficeRent] = useState(true);
   const [includeOfficeSale, setIncludeOfficeSale] = useState(true);
-  const [priceBracket, setPriceBracket] = useState('ALL'); // 'ALL' | '5-15' | '16-50' | '30-1000' | '50-1000'
+
   const [isExporting, setIsExporting] = useState(false);
 
   if (!isOpen) return null;
 
-  // Filter properties according to selections
-  let targetProps = properties.filter(p => {
-    const matchesArea = selectedArea === 'ALL' || p.area === selectedArea;
-    if (!matchesArea) return false;
+  // Toggle a single area in multi-select mode
+  const handleToggleArea = (areaName) => {
+    if (selectAllAreas) {
+      setSelectAllAreas(false);
+      setSelectedAreas([areaName]);
+      return;
+    }
+    setSelectedAreas(prev =>
+      prev.includes(areaName)
+        ? prev.filter(a => a !== areaName)
+        : [...prev, areaName]
+    );
+  };
 
-    // Price bracket check
-    const price = Number(p.priceCr) || 0;
-    if (priceBracket === '5-15' && (price < 5 || price > 15)) return false;
-    if (priceBracket === '16-50' && (price < 16 || price > 50)) return false;
-    if (priceBracket === '30-1000' && (price < 30 || price > 1000)) return false;
-    if (priceBracket === '50-1000' && (price < 50 || price > 1000)) return false;
+  // Precompute counts per area and sort areas with listings first
+  const areasWithCounts = areas
+    .map(a => ({
+      name: a,
+      count: properties.filter(p => matchesLocality(p, a)).length
+    }))
+    .sort((a, b) => {
+      if (b.count > 0 && a.count === 0) return 1;
+      if (a.count > 0 && b.count === 0) return -1;
+      if (b.count !== a.count) return b.count - a.count;
+      return a.name.localeCompare(b.name);
+    });
 
-    // Category checks
-    const isCommercial = p.primaryGroup === 'Commercial' && p.formType !== 'office_space' && p.formType !== 'land';
-    const isResidential = p.primaryGroup === 'Residential' && !p.isGatedCommunity && p.subCategory !== 'gated_community_site' && p.subCategory !== 'gated_community_building';
-    const isLand = p.formType === 'land' || p.subCategory === 'land_parcel';
-    const isGated = p.isGatedCommunity || p.subCategory === 'gated_community_site' || p.subCategory === 'gated_community_building';
-    const isOfficeRent = (p.formType === 'office_space' || p.subCategory === 'office_space') && Boolean(p.askingRent);
-    const isOfficeSale = (p.formType === 'office_space' || p.subCategory === 'office_space') && !p.askingRent;
+  const filteredAreaOptions = areaSearch.trim()
+    ? areasWithCounts.filter(item =>
+        item.name.toLowerCase().includes(areaSearch.trim().toLowerCase())
+      )
+    : areasWithCounts;
 
-    if (!includeCommercial && isCommercial) return false;
-    if (!includeResidential && isResidential) return false;
-    if (!includeLand && isLand) return false;
-    if (!includeGated && isGated) return false;
-    if (!includeOfficeRent && isOfficeRent) return false;
-    if (!includeOfficeSale && isOfficeSale) return false;
-
+  // Filtered list for Mode 1 (Area-specific — supports multiple selected areas)
+  const areaProps = properties.filter(p => {
+    const matchesA = selectAllAreas
+      ? true
+      : selectedAreas.length > 0 && selectedAreas.some(a => matchesLocality(p, a));
+    if (!matchesA) return false;
+    if (!includeCommercial && p.primaryGroup === 'Commercial') return false;
+    if (!includeResidential && p.primaryGroup === 'Residential') return false;
     return true;
   });
 
-  const handleDownloadPdf = () => {
+  // Filtered list for Mode 2 (All Area Specialty)
+  const specialtyProps = properties.filter(p => {
+    const matchesA = specArea === 'ALL' || matchesLocality(p, specArea);
+    if (!matchesA) return false;
+    const kind = getCardKind(p);
+    if (kind === 'land') return includeLand;
+    if (kind === 'gated_site' || kind === 'gated_building' || p.isGatedCommunity) return includeGated;
+    if (kind === 'office_rent') return includeOfficeRent;
+    if (kind === 'office_sale') return includeOfficeSale;
+    return false;
+  });
+
+  const targetProps = exportMode === 'area' ? areaProps : specialtyProps;
+
+  const getDivisionLabel = () => {
+    if (exportMode === 'area') {
+      return includeCommercial && includeResidential
+        ? 'Commercial & Residential'
+        : includeCommercial
+          ? 'Commercial Properties'
+          : 'Residential Properties';
+    }
+    return [
+      includeLand && 'Land',
+      includeGated && 'Gated Community',
+      includeOfficeRent && 'Office Space Rent',
+      includeOfficeSale && 'Office Space Sale'
+    ].filter(Boolean).join(', ') || 'Selected Categories';
+  };
+
+  const activeAreaLabel = exportMode === 'area'
+    ? (selectAllAreas
+        ? 'All Areas'
+        : selectedAreas.length === 0
+          ? 'No Area Selected'
+          : selectedAreas.length <= 3
+            ? selectedAreas.join(', ')
+            : `${selectedAreas.slice(0, 2).join(', ')} +${selectedAreas.length - 2} Areas`)
+    : (specArea === 'ALL' ? 'All Bangalore Areas' : specArea);
+
+  const handleDownloadPdf = async () => {
     if (targetProps.length === 0) {
       showToast('No properties found matching your export filter.');
       return;
     }
     setIsExporting(true);
     try {
-      generatePdfDossier({
+      await generatePdfDossier({
         properties: targetProps,
-        area: selectedArea === 'ALL' ? 'All Areas' : selectedArea,
-        division: `Selected Portfolio (${targetProps.length} Listings)`
+        area: activeAreaLabel,
+        division: getDivisionLabel()
       });
-      showToast('PDF Dossier downloaded successfully!');
+      showToast(`PDF Property List (${targetProps.length} listings) downloaded!`);
       onClose();
     } catch (err) {
       console.error(err);
@@ -88,10 +148,10 @@ export default function ExportModal({ isOpen, onClose }) {
     try {
       await generateDocxDossier({
         properties: targetProps,
-        area: selectedArea === 'ALL' ? 'All Areas' : selectedArea,
-        division: `Selected Portfolio (${targetProps.length} Listings)`
+        area: activeAreaLabel,
+        division: getDivisionLabel()
       });
-      showToast('Word Document (.docx) downloaded successfully!');
+      showToast(`Word Document (${targetProps.length} listings) downloaded!`);
       onClose();
     } catch (err) {
       console.error(err);
@@ -101,210 +161,210 @@ export default function ExportModal({ isOpen, onClose }) {
     }
   };
 
-  // Quick 1-Click Presets
-  const applyCommercial30To1000Preset = () => {
-    setSelectedArea('ALL');
-    setIncludeCommercial(true);
-    setIncludeResidential(false);
-    setIncludeLand(false);
-    setIncludeGated(false);
-    setIncludeOfficeRent(false);
-    setIncludeOfficeSale(true);
-    setPriceBracket('30-1000');
-  };
-
-  const applyDirectMandatesPreset = () => {
-    setSelectedArea('ALL');
-    setIncludeCommercial(true);
-    setIncludeResidential(true);
-    setIncludeLand(true);
-    setIncludeGated(true);
-    setIncludeOfficeRent(true);
-    setIncludeOfficeSale(true);
-    setPriceBracket('ALL');
-  };
-
   return (
     <div className="modal-backdrop open" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal-dialog" style={{ maxWidth: '640px' }}>
         <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close">✕</button>
 
-        <span className="letter-badge">PAGE 21 WIREFRAME SPECIFICATION</span>
+        <span className="letter-badge">1-CLICK PORTFOLIO EXPORT (MOBILE &amp; COMPUTER)</span>
         <h2 className="admin-panel-title" style={{ marginTop: '0.45rem' }}>
           Download Properties in PDF or Word Format
         </h2>
         <p className="admin-panel-subtitle">
-          Export verified property briefs into executive PDF or Microsoft Word documents for client presentations.
+          Export verified properties in PDF format or Microsoft Word documents for client presentations.
         </p>
 
-        {/* 1-Click Quick Presets */}
-        <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', margin: '0.9rem 0' }}>
+        {/* Mode Switcher Tabs: Area Specific vs All Area Specialty */}
+        <div className="ct-role-switch-bar" style={{ marginBottom: '1rem' }}>
           <button
             type="button"
-            onClick={applyCommercial30To1000Preset}
-            style={{
-              padding: '0.45rem 0.85rem',
-              borderRadius: '9999px',
-              border: priceBracket === '30-1000' ? '2px solid #2563EB' : '1px solid #CBD5E1',
-              background: priceBracket === '30-1000' ? '#EFF6FF' : '#F8FAFC',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              color: priceBracket === '30-1000' ? '#2563EB' : '#1E293B',
-              cursor: 'pointer'
-            }}
+            className={`ct-role-tab ${exportMode === 'area' ? 'active' : ''}`}
+            onClick={() => setExportMode('area')}
           >
-            ⚡ Commercial ₹30 Cr – ₹1,000 Cr
+            📍 Area Specific (Com / Resi)
           </button>
-
           <button
             type="button"
-            onClick={applyDirectMandatesPreset}
-            style={{
-              padding: '0.45rem 0.85rem',
-              borderRadius: '9999px',
-              border: '1px solid #CBD5E1',
-              background: '#F8FAFC',
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              color: '#1E293B',
-              cursor: 'pointer'
-            }}
+            className={`ct-role-tab ${exportMode === 'specialty' ? 'active' : ''}`}
+            onClick={() => setExportMode('specialty')}
           >
-            🐅 All Direct Mandates
+            🏢 All Area (Land / Gated / Office)
           </button>
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', margin: '0.85rem 0' }}>
-          {/* Choose Area */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', textTransform: 'uppercase' }}>
-              Choose Area / Locality ▾
-            </label>
-            <select
-              className="admin-select"
-              value={selectedArea}
-              onChange={(e) => setSelectedArea(e.target.value)}
-            >
-              <option value="ALL">All Bangalore Areas ({properties.length} Properties)</option>
-              {areas.map(a => {
-                const count = properties.filter(p => p.area === a).length;
-                return (
-                  <option key={a} value={a}>
-                    {a} ({count} listings)
-                  </option>
-                );
-              })}
-            </select>
-          </div>
+        {exportMode === 'area' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div className="ct-multi-area-box">
+              <div className="ct-multi-area-header">
+                <label className="ct-multi-area-label">
+                  Choose Areas / Localities (Select Multiple)
+                </label>
+                <div className="ct-multi-area-actions">
+                  <button
+                    type="button"
+                    className={`ct-mini-pill-btn ${selectAllAreas ? 'active' : ''}`}
+                    onClick={() => {
+                      setSelectAllAreas(true);
+                      setSelectedAreas([]);
+                    }}
+                  >
+                    All Areas ({properties.length})
+                  </button>
+                  {(!selectAllAreas && selectedAreas.length > 0) && (
+                    <button
+                      type="button"
+                      className="ct-mini-pill-btn"
+                      onClick={() => {
+                        setSelectAllAreas(false);
+                        setSelectedAreas([]);
+                      }}
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
 
-          {/* Price Bracket Selection */}
-          <div>
-            <label style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', textTransform: 'uppercase' }}>
-              Price Bracket ▾
-            </label>
-            <select
-              className="admin-select"
-              value={priceBracket}
-              onChange={(e) => setPriceBracket(e.target.value)}
-            >
-              <option value="ALL">All Price Brackets</option>
-              <option value="5-15">₹5 Cr to ₹15 Cr</option>
-              <option value="16-50">₹16 Cr to ₹50 Cr</option>
-              <option value="30-1000">₹30 Cr to ₹1,000 Cr (Institutional Commercial)</option>
-              <option value="50-1000">₹50 Cr to ₹1,000 Cr</option>
-            </select>
-          </div>
+              {/* Selected Area Chips */}
+              {!selectAllAreas && selectedAreas.length > 0 && (
+                <div className="ct-selected-chips-row">
+                  {selectedAreas.map(areaName => (
+                    <span key={areaName} className="ct-selected-area-chip">
+                      <span>{areaName}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleArea(areaName)}
+                        aria-label={`Remove ${areaName}`}
+                      >
+                        ✕
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
 
-          {/* Division Checkboxes: [ Com ✓ ] [ Resi ✓ ] [ Land ✓ ] [ Gated ✓ ] [ Office Rent ✓ ] [ Office Sale ✓ ] */}
-          <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-medium)', borderRadius: 'var(--radius-sm)', padding: '0.85rem 1rem' }}>
-            <span style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
-              Real Estate Categories (Multi-Select)
-            </span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.65rem' }}>
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={includeCommercial}
-                  onChange={(e) => setIncludeCommercial(e.target.checked)}
-                />
-                <span>Commercial [Com]</span>
-              </label>
+              {/* Search Input */}
+              <input
+                type="search"
+                className="admin-input ct-multi-area-search"
+                placeholder="Search locality (e.g. Indiranagar, Koramangala, Sadashivanagar)..."
+                value={areaSearch}
+                onChange={(e) => setAreaSearch(e.target.value)}
+              />
 
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={includeResidential}
-                  onChange={(e) => setIncludeResidential(e.target.checked)}
-                />
-                <span>Residential [Resi]</span>
-              </label>
+              {/* Scrollable Multi-Checkbox Area List */}
+              <div className="ct-multi-area-list" role="group" aria-label="Select Bangalore areas">
+                {filteredAreaOptions.length > 0 ? (
+                  filteredAreaOptions.map(({ name, count }) => {
+                    const isChecked = !selectAllAreas && selectedAreas.includes(name);
+                    return (
+                      <label
+                        key={name}
+                        className={`ct-multi-area-item ${isChecked ? 'checked' : ''} ${count === 0 ? 'is-empty' : ''}`}
+                      >
+                        <span className="ct-multi-area-item-left">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => handleToggleArea(name)}
+                          />
+                          <span className="ct-multi-area-name">{name}</span>
+                        </span>
+                        <span className="ct-multi-area-count">{count}</span>
+                      </label>
+                    );
+                  })
+                ) : (
+                  <div className="ct-multi-area-empty">
+                    No localities matching &ldquo;{areaSearch}&rdquo;
+                  </div>
+                )}
+              </div>
+            </div>
 
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={includeLand}
-                  onChange={(e) => setIncludeLand(e.target.checked)}
-                />
-                <span>Land Parcels</span>
-              </label>
-
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={includeGated}
-                  onChange={(e) => setIncludeGated(e.target.checked)}
-                />
-                <span>Gated Community</span>
-              </label>
-
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={includeOfficeRent}
-                  onChange={(e) => setIncludeOfficeRent(e.target.checked)}
-                />
-                <span>Office Space Rent</span>
-              </label>
-
-              <label className="checkbox-label">
-                <input
-                  type="checkbox"
-                  checked={includeOfficeSale}
-                  onChange={(e) => setIncludeOfficeSale(e.target.checked)}
-                />
-                <span>Office Space Sale</span>
-              </label>
+            <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-medium)', borderRadius: 'var(--radius-sm)', padding: '0.9rem 1.15rem' }}>
+              <span style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
+                Area-Specific Property Types
+              </span>
+              <div style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={includeCommercial} onChange={(e) => setIncludeCommercial(e.target.checked)} />
+                  <span>[✓] Commercial Properties</span>
+                </label>
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={includeResidential} onChange={(e) => setIncludeResidential(e.target.checked)} />
+                  <span>[✓] Residential Properties</span>
+                </label>
+              </div>
             </div>
           </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.74rem', fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.35rem', textTransform: 'uppercase' }}>
+                All Area / Locality ▾
+              </label>
+              <select className="admin-select" value={specArea} onChange={(e) => setSpecArea(e.target.value)}>
+                <option value="ALL">All Bangalore Areas</option>
+                {areas.map(a => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </div>
 
-          {/* Matching Summary */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1rem', background: 'var(--bg-primary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', fontFamily: 'var(--font-mono)', fontSize: '0.82rem' }}>
-            <span>Filtered Properties:</span>
-            <span style={{ fontWeight: 700, color: '#2563EB' }}>{targetProps.length} Listings Selected</span>
+            <div style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-medium)', borderRadius: 'var(--radius-sm)', padding: '0.9rem 1.15rem' }}>
+              <span style={{ display: 'block', fontSize: '0.72rem', fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '0.55rem', textTransform: 'uppercase' }}>
+                Select Specialty Categories
+              </span>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.65rem' }}>
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={includeLand} onChange={(e) => setIncludeLand(e.target.checked)} />
+                  <span>[✓] Land Properties</span>
+                </label>
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={includeGated} onChange={(e) => setIncludeGated(e.target.checked)} />
+                  <span>[✓] Gated Properties</span>
+                </label>
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={includeOfficeRent} onChange={(e) => setIncludeOfficeRent(e.target.checked)} />
+                  <span>[✓] Office Space Rent</span>
+                </label>
+                <label className="checkbox-label">
+                  <input type="checkbox" checked={includeOfficeSale} onChange={(e) => setIncludeOfficeSale(e.target.checked)} />
+                  <span>[✓] Office Space Sale (Standalone / Tech Park)</span>
+                </label>
+              </div>
+            </div>
           </div>
+        )}
 
-          {/* Action Buttons: Choose PDF Format / Choose Word Format */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem' }}>
-            <button
-              type="button"
-              className="btn-primary-submit"
-              disabled={isExporting || targetProps.length === 0}
-              onClick={handleDownloadPdf}
-              style={{ textAlign: 'center', background: '#2563EB', color: '#FFF' }}
-            >
-              📄 Choose PDF Format
-            </button>
+        {/* Matching Summary */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1rem', marginTop: '1.1rem', background: 'var(--bg-primary)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)', fontFamily: 'var(--font-mono)', fontSize: '0.82rem' }}>
+          <span>Filtered Properties:</span>
+          <span style={{ fontWeight: 700, color: 'var(--accent-gold)' }}>{targetProps.length} Listings Selected</span>
+        </div>
 
-            <button
-              type="button"
-              className="btn-primary-submit"
-              disabled={isExporting || targetProps.length === 0}
-              onClick={handleDownloadWord}
-              style={{ textAlign: 'center', background: 'linear-gradient(135deg, #1C2331 0%, #2A364E 100%)', color: '#FFF' }}
-            >
-              📝 Choose Word Format
-            </button>
-          </div>
+        {/* Action Buttons */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.85rem', marginTop: '1rem' }}>
+          <button
+            type="button"
+            className="btn-primary-submit"
+            disabled={isExporting || targetProps.length === 0}
+            onClick={handleDownloadPdf}
+            style={{ textAlign: 'center' }}
+          >
+            📄 Choose PDF Format
+          </button>
+
+          <button
+            type="button"
+            className="btn-primary-submit"
+            disabled={isExporting || targetProps.length === 0}
+            onClick={handleDownloadWord}
+            style={{ textAlign: 'center', background: 'linear-gradient(135deg, #1C2331 0%, #2A364E 100%)' }}
+          >
+            📝 Choose Word Format
+          </button>
         </div>
       </div>
     </div>
